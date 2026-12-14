@@ -393,6 +393,7 @@ internal fun MainActivity.previaDoStory() {
 
 /** Do aviso do story da tarde: copia a pergunta da enquete e abre o Instagram com a imagem. */
 internal fun MainActivity.abrirStoryComEnquete(arquivo: String, pergunta: String) {
+    if (!ChaveInterna.nomeSimples(arquivo)) return
     val f = java.io.File(FotoProvider.pasta(this), arquivo)
     if (!f.exists()) return responder("A imagem desse story não está mais aqui (passou mais de um dia). Diga: prepara o story com enquete.")
     if (pergunta.isNotBlank()) {

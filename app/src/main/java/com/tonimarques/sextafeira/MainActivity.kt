@@ -420,6 +420,12 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     internal fun tratarIntent(intent: Intent?) {
         val acao = intent?.action ?: return
+        // ações que fazem algo só valem vindas da própria Mayvis (ver ChaveInterna)
+        val recebida = try { intent.getStringExtra(ChaveInterna.EXTRA) } catch (e: Exception) { null }
+        if (!ChaveInterna.aceita(acao, ChaveInterna.da(this), recebida)) {
+            Diario.anotar(this, "seguranca", "Ignorei um pedido de outro app (${acao.substringAfterLast('.')})", "automatico", ok = false)
+            return
+        }
         when (acao) {
             ACAO_OUVIR, Intent.ACTION_ASSIST -> orbe.post {
                 ultimaFoiVoz = true
@@ -433,19 +439,21 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val pergunta = intent.getStringExtra("pergunta").orEmpty()
                 if (arquivo.isNotBlank()) orbe.post { abrirStoryComEnquete(arquivo, pergunta) }
             }
-            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }?.let { u -> orbe.post { anexar(listOf(u)) } }
+            Intent.ACTION_VIEW -> intent.data?.takeIf { ChaveInterna.anexoAceito(it) }?.let { u -> orbe.post { anexar(listOf(u)) } }
             Intent.ACTION_SEND_MULTIPLE -> {
                 @Suppress("DEPRECATION")
                 val lista = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-                if (!lista.isNullOrEmpty()) orbe.post { anexar(lista) }
+                val aceitos = lista.orEmpty().filter { ChaveInterna.anexoAceito(it) }
+                if (aceitos.isNotEmpty()) orbe.post { anexar(aceitos) }
             }
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 val uri = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 else intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                if (uri != null) orbe.post { anexar(listOf(uri)) }
-                else intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { t -> orbe.post { textoCompartilhado(t) } }
+                if (uri != null) {
+                    if (ChaveInterna.anexoAceito(uri)) orbe.post { anexar(listOf(uri)) }
+                } else intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { t -> orbe.post { textoCompartilhado(t) } }
             }
             ACAO_PEDIDO -> {
                 val pedido = intent.getStringExtra(EXTRA_PEDIDO).orEmpty()
