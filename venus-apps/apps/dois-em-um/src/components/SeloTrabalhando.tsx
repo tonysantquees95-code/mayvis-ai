@@ -29,10 +29,10 @@ export function desenharSelo(ctx: CanvasRenderingContext2D, t: number, cor: stri
   const raio = lado * 0.36 * respira;
   ctx.clearRect(0, 0, lado, lado);
   ctx.fillStyle = cor;
-  ctx.globalAlpha = Math.min(1, 0.16 + (respira - 0.9) * 2);
+  ctx.globalAlpha = Math.min(1, 0.22 + (respira - 0.9) * 2.4);
   ctx.beginPath(); ctx.arc(c, c, raio * 1.35, 0, Math.PI * 2); ctx.fill();
   const cg = Math.cos(giro), sg = Math.sin(giro), ct = Math.cos(0.45), st = Math.sin(0.45);
-  const ponto = Math.max(0.6, lado / 26);
+  const ponto = Math.max(1, lado / 16); // ~1 px de raio a 16 px, como no Android (dp)
   ESFERA.forEach(([x, y, z], i) => {
     const x1 = x * cg + z * sg;
     const z1 = -x * sg + z * cg;
@@ -41,7 +41,7 @@ export function desenharSelo(ctx: CanvasRenderingContext2D, t: number, cor: stri
     const prof = (z2 + 1) / 2;
     const onda = parado ? 0.5 : 0.5 + 0.5 * Math.sin((fase - i / N) * 2 * Math.PI);
     ctx.globalAlpha = Math.min(1, 0.25 + 0.5 * prof + 0.25 * onda);
-    ctx.beginPath(); ctx.arc(c + x1 * raio, c + y2 * raio, ponto * (0.55 + 0.75 * prof), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(c + x1 * raio, c + y2 * raio, ponto * (0.8 + 1.0 * prof), 0, Math.PI * 2); ctx.fill();
   });
   ctx.globalAlpha = 1;
 }

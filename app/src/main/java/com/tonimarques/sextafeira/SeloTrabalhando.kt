@@ -65,7 +65,7 @@ class SeloTrabalhando(context: Context) : View(context) {
 
         // brilho de fundo, mais forte no meio do ciclo
         pBrilho.color = cor
-        pBrilho.alpha = (40 + 50 * (respira - 0.9f) * 10f).toInt().coerceIn(0, 255)
+        pBrilho.alpha = (55 + 60 * (respira - 0.9f) * 10f).toInt().coerceIn(0, 255)
         canvas.drawCircle(cx, cy, raio * 1.35f, pBrilho)
 
         val cg = cos(giro); val sg = sin(giro)
@@ -81,7 +81,7 @@ class SeloTrabalhando(context: Context) : View(context) {
             val alfa = (0.25f + 0.5f * prof + 0.25f * onda).coerceIn(0f, 1f)
             pPonto.color = cor
             pPonto.alpha = (alfa * 255).toInt()
-            canvas.drawCircle(cx + x1 * raio, cy + y2 * raio, (0.55f + 0.75f * prof) * resources.displayMetrics.density, pPonto)
+            canvas.drawCircle(cx + x1 * raio, cy + y2 * raio, (0.8f + 1.0f * prof) * resources.displayMetrics.density, pPonto)
         }
         if (!parado && isShown) postInvalidateOnAnimation()
     }
