@@ -527,7 +527,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        linhaSub.addView(selo, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(5) })
+        linhaSub.addView(selo, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) })
         linhaSub.addView(subtitulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nomes.addView(titulo)
         nomes.addView(linhaSub)
@@ -966,7 +966,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun mudarEstado(estado: Orbe.Estado, texto: String) {
         orbe.estado = estado
         status.text = texto
-        mostrarSelo(estado == Orbe.Estado.PENSANDO, texto)
+        mostrarSelo(estado == Orbe.Estado.PENSANDO || estado == Orbe.Estado.FALANDO, texto)
         if (estado == Orbe.Estado.PENSANDO) mostrarPensando() else esconderPensando()
         // A tela não apaga enquanto ela ouve, pensa ou fala (e por mais 1 minuto depois)
         principal.removeCallbacks(apagarTela)
@@ -975,8 +975,23 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     /** Liga ou desliga o selo de "trabalhando" no cabeçalho, com o texto do que ela está fazendo. */
+    private var seloDesde = 0L
+    private val desligarSelo = Runnable { aplicarSelo(false, "") }
+
     private fun mostrarSelo(trabalhando: Boolean, texto: String) {
         if (!::selo.isInitialized) return
+        principal.removeCallbacks(desligarSelo)
+        if (trabalhando) {
+            if (!selo.ativo) seloDesde = android.os.SystemClock.uptimeMillis()
+            aplicarSelo(true, texto)
+            return
+        }
+        // fica pelo menos 1,5 s na tela, para dar tempo de ver mesmo quando a resposta é rápida
+        val falta = SELO_TEMPO_MINIMO - (android.os.SystemClock.uptimeMillis() - seloDesde)
+        if (selo.ativo && falta > 0) principal.postDelayed(desligarSelo, falta) else aplicarSelo(false, "")
+    }
+
+    private fun aplicarSelo(trabalhando: Boolean, texto: String) {
         selo.ativo = trabalhando
         subtitulo.text = if (trabalhando) texto.ifBlank { "PENSANDO…" } else Marca.subtitulo
         subtitulo.setTextColor(if (trabalhando) corAtual else COR_TEXTO_APAGADO)
@@ -2547,6 +2562,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     companion object {
+        private const val SELO_TEMPO_MINIMO = 1500L
         const val ACAO_OUVIR = "com.tonimarques.sextafeira.OUVIR"
         internal const val PEDIDO_VOZ = 10
         internal const val PEDIDO_MICROFONE = 11
