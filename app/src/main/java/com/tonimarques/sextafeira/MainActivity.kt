@@ -29,8 +29,10 @@ import android.text.method.LinkMovementMethod
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -51,6 +53,10 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     /** Selo de "trabalhando" e a linha pequena embaixo do nome, onde ele aparece (ver SeloTrabalhando.kt). */
     internal lateinit var selo: SeloTrabalhando
     internal lateinit var subtitulo: TextView
+    /** Pílula de status acima da caixa de texto ("PENSANDO…"), como a dos apps de IA; só aparece enquanto ela trabalha. */
+    internal lateinit var pilula: LinearLayout
+    /** O ícone redondo no topo, no centro, com o orbe animado dentro. Tocar nele = falar. */
+    internal lateinit var emblema: FrameLayout
     internal lateinit var parcial: TextView
     internal lateinit var mensagens: LinearLayout
     internal lateinit var rolagem: ScrollView
@@ -521,16 +527,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(COR_TEXTO_APAGADO)
         }
-        // enquanto ela trabalha, a linha pequena vira o selo animado + o que ela está fazendo
-        selo = SeloTrabalhando(this).apply { cor = corAtual }
-        val linhaSub = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        linhaSub.addView(selo, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) })
-        linhaSub.addView(subtitulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nomes.addView(titulo)
-        nomes.addView(linhaSub)
+        nomes.addView(subtitulo)
         cabecalho.addView(nomes, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // Publicações (stories, posts, Instagram e status) ao lado dos ajustes
         val botaoRobo = botaoIcone(R.drawable.ic_robo, "Mayvis Robô", COR_TEXTO_APAGADO) { abrirRobo() }.apply {
@@ -547,22 +545,57 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         botaoMenu.setOnClickListener { abrirMenu(it) }
         botoesTema += botaoMenu to false
         cabecalho.addView(botaoMenu)
-        raiz.addView(cabecalho)
-
+        // O orbe deixou de ocupar a tela: vira um ícone redondo pequeno no topo, no centro (como nos apps de IA),
+        // que continua animado (ouvindo, pensando, falando) e continua sendo o botão de falar.
+        val topo = FrameLayout(this)
+        topo.addView(cabecalho, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         orbe = Orbe(this).apply {
             setOnClickListener { alternarEscuta() }
             aoMudarCor = { cor -> aplicarCor(cor) }
         }
-        alturaOrbe = (resources.displayMetrics.heightPixels * 0.30f).toInt()
-        raiz.addView(orbe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, alturaOrbe))
+        emblema = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#0B0B14"))
+                setStroke(dp(1), Color.argb(60, 255, 255, 255))
+            }
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            elevation = dp(6).toFloat()
+            addView(orbe, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        topo.addView(emblema, FrameLayout.LayoutParams(dp(TAMANHO_EMBLEMA), dp(TAMANHO_EMBLEMA), Gravity.CENTER))
+        // o nome nunca passa por baixo do ícone do centro
+        cabecalho.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val lp = nomes.layoutParams as LinearLayout.LayoutParams
+            val folga = (nomes.right + lp.marginEnd) - (emblema.left - dp(8))
+            val margem = if (folga > 0) folga else 0
+            if (margem != lp.marginEnd) {
+                lp.marginEnd = margem
+                nomes.post { nomes.layoutParams = lp }
+            }
+        }
+        raiz.addView(topo)
 
+        // status (o que ela está fazendo) vira uma pílula acima da caixa de texto; criada aqui, entra na tela mais abaixo
+        selo = SeloTrabalhando(this).apply { cor = corAtual }
         status = TextView(this).apply {
             textSize = 11f
-            letterSpacing = 0.28f
-            gravity = Gravity.CENTER
-            setTextColor(COR_TEXTO_APAGADO)
+            letterSpacing = 0.12f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(corAtual)
         }
-        raiz.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        pilula = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(7), dp(14), dp(7))
+            background = vidro(Color.argb(22, 255, 255, 255), Color.argb(48, 255, 255, 255), 99)
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            addView(selo, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+            addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         parcial = TextView(this).apply {
             textSize = 17f
             gravity = Gravity.CENTER
@@ -571,7 +604,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(24), dp(6), dp(24), 0)
             visibility = View.GONE
         }
-        raiz.addView(parcial, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         rolagem = ScrollView(this).apply {
             isFillViewport = true
@@ -585,6 +617,10 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         rolagem.addView(mensagens)
         raiz.addView(rolagem, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        raiz.addView(parcial, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        raiz.addView(pilula, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), dp(6), dp(16), 0)
+        })
 
         // com o teclado aberto, o orbe encolhe para a conversa continuar à vista
         raiz.viewTreeObserver.addOnGlobalLayoutListener {
@@ -658,6 +694,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         Aparencia.definir(prefs, cor)
         if (::titulo.isInitialized) titulo.setTextColor(cor)
         if (::selo.isInitialized) selo.cor = cor
+        if (::pilula.isInitialized && orbe.estado != Orbe.Estado.OCIOSO) status.setTextColor(cor)
         if (::botaoMic.isInitialized) botaoMic.setColorFilter(cor)
         if (::botaoEnviar.isInitialized) botaoEnviar.setColorFilter(cor)
         if (::botaoAnexar.isInitialized) botaoAnexar.setColorFilter(cor) // o pop-up não tem o "+"
@@ -718,21 +755,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         adicionarMensagem("Conversa nova. Em que posso ajudar?", false, salvar = false)
     }
 
-    /** Teclado aberto: orbe pequeno (e sem o aviso embaixo); fechado: volta ao tamanho normal. */
-    internal fun ajustarOrbeAoTeclado(aberto: Boolean) {
-        val lp = orbe.layoutParams ?: return
-        val destino = if (aberto) dp(96) else alturaOrbe
-        animacaoOrbe?.cancel()
-        animacaoOrbe = android.animation.ValueAnimator.ofInt(lp.height, destino).apply {
-            duration = 220
-            interpolator = android.view.animation.DecelerateInterpolator()
-            addUpdateListener {
-                lp.height = it.animatedValue as Int
-                orbe.layoutParams = lp
-            }
-            start()
-        }
-        status.visibility = if (aberto) View.GONE else View.VISIBLE
+    /** Teclado aberto ou fechado: o orbe agora é o ícone fixo do topo, então só desce a conversa até o fim. */
+    internal fun ajustarOrbeAoTeclado(@Suppress("UNUSED_PARAMETER") aberto: Boolean) {
         rolagem.postDelayed({ rolarParaBaixo() }, 260)
     }
 
@@ -947,7 +971,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         mensagens.addView(balao, params)
         if (!doUsuario && salvar && merecemControles(texto)) colocarControles(balao)
-        if (pensava && orbe.estado == Orbe.Estado.PENSANDO) mostrarPensando()
+        if (pensava && orbe.estado == Orbe.Estado.PENSANDO && !temPilula()) mostrarPensando()
         rolarParaBaixo()
         return balao
     }
@@ -966,37 +990,48 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun mudarEstado(estado: Orbe.Estado, texto: String) {
         orbe.estado = estado
         status.text = texto
-        mostrarSelo(estado == Orbe.Estado.PENSANDO || estado == Orbe.Estado.FALANDO, texto)
-        if (estado == Orbe.Estado.PENSANDO) mostrarPensando() else esconderPensando()
+        mostrarPilula(estado, texto)
+        // com a pílula na tela, os três pontinhos na conversa não são mais necessários (o pop-up continua com eles)
+        if (estado == Orbe.Estado.PENSANDO && !temPilula()) mostrarPensando() else esconderPensando()
         // A tela não apaga enquanto ela ouve, pensa ou fala (e por mais 1 minuto depois)
         principal.removeCallbacks(apagarTela)
         if (estado != Orbe.Estado.OCIOSO) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else principal.postDelayed(apagarTela, 60_000)
     }
 
-    /** Liga ou desliga o selo de "trabalhando" no cabeçalho, com o texto do que ela está fazendo. */
-    private var seloDesde = 0L
-    private val desligarSelo = Runnable { aplicarSelo(false, "") }
+    internal fun temPilula() = ::pilula.isInitialized
 
-    private fun mostrarSelo(trabalhando: Boolean, texto: String) {
-        if (!::selo.isInitialized) return
-        principal.removeCallbacks(desligarSelo)
-        if (trabalhando) {
-            if (!selo.ativo) seloDesde = android.os.SystemClock.uptimeMillis()
-            aplicarSelo(true, texto)
+    private var pilulaDesde = 0L
+    private val esconderPilula = Runnable { aplicarPilula(false, mostrar = false) }
+
+    /**
+     * Pílula de status: aparece enquanto ela ouve, pensa ou fala (com o selo animado quando trabalha) e
+     * fica pelo menos 1,5 s, para dar tempo de ver mesmo quando a resposta é rápida. Parada, só mostra um aviso
+     * (sem microfone, erro de voz…) por alguns segundos; a frase padrão ("toque no orbe") não aparece.
+     */
+    private fun mostrarPilula(estado: Orbe.Estado, texto: String) {
+        if (!temPilula()) return
+        principal.removeCallbacks(esconderPilula)
+        if (estado != Orbe.Estado.OCIOSO) {
+            if (pilula.visibility != View.VISIBLE) pilulaDesde = android.os.SystemClock.uptimeMillis()
+            aplicarPilula(trabalhando = estado != Orbe.Estado.OUVINDO, mostrar = true)
             return
         }
-        // fica pelo menos 1,5 s na tela, para dar tempo de ver mesmo quando a resposta é rápida
-        val falta = SELO_TEMPO_MINIMO - (android.os.SystemClock.uptimeMillis() - seloDesde)
-        if (selo.ativo && falta > 0) principal.postDelayed(desligarSelo, falta) else aplicarSelo(false, "")
+        val aviso = texto.isNotBlank() && texto != STATUS_PADRAO && texto != STATUS_VIGILIA
+        val falta = SELO_TEMPO_MINIMO - (android.os.SystemClock.uptimeMillis() - pilulaDesde)
+        when {
+            aviso -> { aplicarPilula(false, mostrar = true); principal.postDelayed(esconderPilula, AVISO_NA_PILULA) }
+            pilula.visibility == View.VISIBLE && falta > 0 -> principal.postDelayed(esconderPilula, falta)
+            else -> aplicarPilula(false, mostrar = false)
+        }
     }
 
-    private fun aplicarSelo(trabalhando: Boolean, texto: String) {
+    private fun aplicarPilula(trabalhando: Boolean, mostrar: Boolean) {
         selo.ativo = trabalhando
-        subtitulo.text = if (trabalhando) texto.ifBlank { "PENSANDO…" } else Marca.subtitulo
-        subtitulo.setTextColor(if (trabalhando) corAtual else COR_TEXTO_APAGADO)
-        subtitulo.contentDescription = if (trabalhando) "${Marca.nome} está trabalhando: ${texto.lowercase()}" else null
-        subtitulo.accessibilityLiveRegion = if (trabalhando) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+        status.setTextColor(if (trabalhando || orbe.estado != Orbe.Estado.OCIOSO) corAtual else COR_TEXTO_APAGADO)
+        pilula.contentDescription = if (mostrar) "${Marca.nome}: ${status.text.toString().lowercase()}" else null
+        pilula.visibility = if (mostrar) View.VISIBLE else View.GONE
+        if (mostrar) rolarParaBaixo()
     }
 
     internal fun mudarEstadoOcioso() {
@@ -2563,6 +2598,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val SELO_TEMPO_MINIMO = 1500L
+        private const val AVISO_NA_PILULA = 5000L
+        internal const val TAMANHO_EMBLEMA = 46
         const val ACAO_OUVIR = "com.tonimarques.sextafeira.OUVIR"
         internal const val PEDIDO_VOZ = 10
         internal const val PEDIDO_MICROFONE = 11

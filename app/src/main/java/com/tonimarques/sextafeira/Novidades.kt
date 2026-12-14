@@ -83,6 +83,7 @@ internal object Novidades {
         Item(64, "2026-12-11", "melhoria", "Conta e atualização mais protegidas", "O seu login não vai mais junto no backup automático do Google, e a atualização da Mayvis AI só instala se o arquivo conferir com a impressão digital publicada e vier do endereço oficial. A voz offline também confere o arquivo antes de instalar. Nada muda no seu uso: é só proteção a mais."),
         Item(65, "2026-12-14", "novo", "Veja quando ela está trabalhando", "Enquanto a Mayvis AI pensa, uma esferinha animada aparece no topo, embaixo do nome, junto com o que ela está fazendo. Mesmo com o teclado aberto, dá para ver que ela não travou."),
         Item(66, "2026-12-14", "melhoria", "Selo de trabalhando mais fácil de ver", "A esferinha do topo ficou maior e mais nítida, aparece também enquanto ela fala e fica pelo menos um segundo e meio na tela, mesmo quando a resposta é rápida."),
+        Item(67, "2026-12-14", "novo", "Conversa com mais espaço", "O orbe grande saiu do meio da tela e virou um ícone redondo no topo, que continua animado e continua sendo o botão de falar. Enquanto ela ouve, pensa ou fala, uma pílula aparece acima da caixa de texto."),
     )
 
     fun rotulo(tipo: String): String = when (tipo) { "novo" -> "Novo"; "melhoria" -> "Melhorou"; "correcao" -> "Corrigido"; else -> tipo }

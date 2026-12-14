@@ -11,16 +11,21 @@ import { AcoesDaResposta } from "./AcoesDaResposta";
 import { merecemAcoes } from "../../voz/logica";
 import { SeloTrabalhando } from "../../components/SeloTrabalhando";
 
-/** Cerca de 30% da altura (como no app Android); encolhe em tela baixa ou com o teclado aberto. */
-function useTamanhoDoOrbe() {
-  const medir = () => Math.round(Math.max(72, Math.min(260, window.innerHeight * 0.3, window.innerWidth * 0.75)));
-  const [t, setT] = useState(medir);
+/** A pílula de status fica pelo menos `minimo` ms na tela, para dar tempo de ver mesmo quando a resposta é rápida. */
+function useVisivelPorUmTempo(texto: string, minimo = 1500) {
+  const [mostrado, setMostrado] = useState(texto);
+  const desde = useRef(0);
   useEffect(() => {
-    const f = () => setT(medir());
-    window.addEventListener("resize", f);
-    return () => window.removeEventListener("resize", f);
-  }, []);
-  return t;
+    if (texto) {
+      setMostrado((m) => { if (!m) desde.current = Date.now(); return texto; });
+      return;
+    }
+    const falta = minimo - (Date.now() - desde.current);
+    if (falta <= 0) { setMostrado(""); return; }
+    const t = setTimeout(() => setMostrado(""), falta);
+    return () => clearTimeout(t);
+  }, [texto, minimo]);
+  return mostrado;
 }
 
 export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
@@ -29,12 +34,14 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
   const catalogo = useCatalogo();
   const [texto, setTexto] = useState("");
   const fim = useRef<HTMLDivElement>(null);
-  const tamanhoDoOrbe = useTamanhoDoOrbe();
   // falou: o que foi entendido vai direto para a May, como no celular
   const voz = useVoz((t) => void enviar(t, true));
 
   const estadoOrbe = voz.estado === "gravando" ? "ouvindo" : enviando || voz.estado === "transcrevendo" ? "pensando" : "ocioso";
-  const fazendo = voz.estado === "transcrevendo" ? "Entendendo o que você disse…" : enviando ? "Pensando…" : "";
+  const fazendo = useVisivelPorUmTempo(
+    voz.estado === "gravando" ? "Ouvindo…" : voz.estado === "transcrevendo" ? "Entendendo o que você disse…" : enviando ? "Pensando…" : "",
+  );
+  const podeFalar = !enviando && voz.estado !== "transcrevendo";
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -48,47 +55,42 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
 
   return (
     <section aria-label="Chat com a Mayvis AI" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-2 border-b border-borda px-2 py-2.5">
-        {/* padrão da suíte: a marca no canto de cima e o botão do menu logo abaixo dela */}
-        <div className="flex shrink-0 flex-col items-center gap-0.5">
-          {/* o logo de verdade é o próprio orbe, em movimento */}
-          <HolographicOrb tamanho={40} estado={estadoOrbe} />
-          <button type="button" onClick={aoAbrirMenu} aria-label="Abrir menu e histórico" className="grid size-11 place-items-center rounded-full text-suave hover:text-texto">
+      {/* como nos apps de IA: o orbe virou um ícone redondo pequeno no topo, no centro; tocar nele = falar */}
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-borda px-2 py-2.5">
+        <div className="flex min-w-0 items-center gap-1">
+          <button type="button" onClick={aoAbrirMenu} aria-label="Abrir menu e histórico" className="grid size-11 shrink-0 place-items-center rounded-full text-suave hover:text-texto">
             <IconeMenu />
           </button>
-        </div>
-        <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold">{mensagens.length === 0 ? "Nova conversa" : ativa.titulo}</h2>
-          {/* selo de "trabalhando": aparece só enquanto ela pensa (no celular, linha pequena; em tela grande, pílula) */}
-          <p role="status" aria-live="polite" className="min-h-0">
-            {fazendo && (
-              <span className="selo-linha flex w-fit max-w-full items-center gap-1.5 text-[11px] font-medium tracking-wide text-venus md:mt-0.5 md:rounded-full md:border md:border-venus/40 md:bg-painel/80 md:py-0.5 md:pl-1.5 md:pr-2.5">
-                <SeloTrabalhando tamanho={16} />
-                <span className="truncate">{fazendo}</span>
-              </span>
-            )}
-          </p>
         </div>
         <button
           type="button"
-          onClick={novaConversa}
-          aria-label="Nova conversa"
-          className="grid size-11 place-items-center rounded-full bg-venus text-sobre-venus shadow-md shadow-venus/30 active:scale-95"
+          onClick={voz.alternar}
+          disabled={!podeFalar}
+          aria-label={voz.estado === "gravando" ? "Parar de gravar e enviar" : "Falar com a Mayvis AI"}
+          aria-pressed={voz.estado === "gravando"}
+          className="emblema-mayvis grid size-12 place-items-center overflow-hidden rounded-full border border-white/15 bg-[#0b0b14] shadow-lg shadow-black/40 active:scale-95"
         >
-          <IconeMais />
+          <HolographicOrb tamanho={48} estado={estadoOrbe} />
         </button>
-        <AvatarDeConta />
-        <BotaoInstalar />
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={novaConversa}
+            aria-label="Nova conversa"
+            className="grid size-11 place-items-center rounded-full bg-venus text-sobre-venus shadow-md shadow-venus/30 active:scale-95"
+          >
+            <IconeMais />
+          </button>
+          <AvatarDeConta />
+          <BotaoInstalar />
+        </div>
       </header>
 
       {catalogo.estado === "atualizando" && catalogo.produtos.length === 0 && (
         <p role="status" className="border-b border-borda px-4 py-1.5 text-center text-xs text-suave">Buscando os produtos e preços da loja…</p>
       )}
 
-      {/* como no celular: o orbe fica em movimento acima da conversa */}
-      <div className="flex shrink-0 justify-center overflow-hidden">
-        <HolographicOrb tamanho={tamanhoDoOrbe} estado={estadoOrbe} nivelVoz={0.3} />
-      </div>
 
       <ol className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {mensagens.map((m) => (
@@ -111,6 +113,15 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
         <div ref={fim} />
       </ol>
 
+      {/* pílula de status acima da caixa de texto, só enquanto ela ouve ou trabalha */}
+      <p role="status" aria-live="polite" className="px-4">
+        {fazendo && (
+          <span className="mb-1.5 inline-flex max-w-full items-center gap-2 rounded-full border border-borda bg-painel/90 py-1.5 pl-2 pr-3.5 text-xs font-medium text-venus">
+            <SeloTrabalhando tamanho={18} />
+            <span className="truncate">{fazendo}</span>
+          </span>
+        )}
+      </p>
       {voz.erro && <p role="alert" className="px-4 pb-1 text-xs text-rose-400">{voz.erro}</p>}
       <form onSubmit={aoEnviar} className="flex gap-2 border-t border-borda p-3">
         <input
@@ -122,7 +133,7 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
         <button
           type="button"
           onClick={voz.alternar}
-          disabled={enviando || voz.estado === "transcrevendo"}
+          disabled={!podeFalar}
           aria-label={voz.estado === "gravando" ? "Parar de gravar e enviar" : "Falar com a Mayvis AI"}
           aria-pressed={voz.estado === "gravando"}
           title={voz.estado === "gravando" ? "Gravando… toque para enviar" : voz.estado === "transcrevendo" ? "Entendendo o que você disse…" : "Falar com a May"}
