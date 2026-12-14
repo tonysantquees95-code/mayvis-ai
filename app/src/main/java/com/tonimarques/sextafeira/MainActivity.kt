@@ -48,6 +48,9 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal lateinit var orbe: Orbe
     internal lateinit var titulo: TextView
     internal lateinit var status: TextView
+    /** Selo de "trabalhando" e a linha pequena embaixo do nome, onde ele aparece (ver SeloTrabalhando.kt). */
+    internal lateinit var selo: SeloTrabalhando
+    internal lateinit var subtitulo: TextView
     internal lateinit var parcial: TextView
     internal lateinit var mensagens: LinearLayout
     internal lateinit var rolagem: ScrollView
@@ -510,14 +513,24 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(corAtual)
         }
-        val subtitulo = TextView(this).apply {
+        subtitulo = TextView(this).apply {
             text = Marca.subtitulo
             textSize = 9.5f
             letterSpacing = 0.3f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(COR_TEXTO_APAGADO)
         }
+        // enquanto ela trabalha, a linha pequena vira o selo animado + o que ela está fazendo
+        selo = SeloTrabalhando(this).apply { cor = corAtual }
+        val linhaSub = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        linhaSub.addView(selo, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(5) })
+        linhaSub.addView(subtitulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nomes.addView(titulo)
-        nomes.addView(subtitulo)
+        nomes.addView(linhaSub)
         cabecalho.addView(nomes, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // Publicações (stories, posts, Instagram e status) ao lado dos ajustes
         val botaoRobo = botaoIcone(R.drawable.ic_robo, "Mayvis Robô", COR_TEXTO_APAGADO) { abrirRobo() }.apply {
@@ -644,6 +657,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         corAtual = cor
         Aparencia.definir(prefs, cor)
         if (::titulo.isInitialized) titulo.setTextColor(cor)
+        if (::selo.isInitialized) selo.cor = cor
         if (::botaoMic.isInitialized) botaoMic.setColorFilter(cor)
         if (::botaoEnviar.isInitialized) botaoEnviar.setColorFilter(cor)
         if (::botaoAnexar.isInitialized) botaoAnexar.setColorFilter(cor) // o pop-up não tem o "+"
@@ -952,11 +966,22 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun mudarEstado(estado: Orbe.Estado, texto: String) {
         orbe.estado = estado
         status.text = texto
+        mostrarSelo(estado == Orbe.Estado.PENSANDO, texto)
         if (estado == Orbe.Estado.PENSANDO) mostrarPensando() else esconderPensando()
         // A tela não apaga enquanto ela ouve, pensa ou fala (e por mais 1 minuto depois)
         principal.removeCallbacks(apagarTela)
         if (estado != Orbe.Estado.OCIOSO) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else principal.postDelayed(apagarTela, 60_000)
+    }
+
+    /** Liga ou desliga o selo de "trabalhando" no cabeçalho, com o texto do que ela está fazendo. */
+    private fun mostrarSelo(trabalhando: Boolean, texto: String) {
+        if (!::selo.isInitialized) return
+        selo.ativo = trabalhando
+        subtitulo.text = if (trabalhando) texto.ifBlank { "PENSANDO…" } else Marca.subtitulo
+        subtitulo.setTextColor(if (trabalhando) corAtual else COR_TEXTO_APAGADO)
+        subtitulo.contentDescription = if (trabalhando) "${Marca.nome} está trabalhando: ${texto.lowercase()}" else null
+        subtitulo.accessibilityLiveRegion = if (trabalhando) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
     }
 
     internal fun mudarEstadoOcioso() {
