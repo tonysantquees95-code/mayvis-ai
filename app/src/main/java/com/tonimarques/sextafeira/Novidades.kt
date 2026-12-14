@@ -81,6 +81,7 @@ internal object Novidades {
         Item(62, "2026-12-06", "melhoria", "Chame de May ou Mavis", "Agora você pode chamar por \"Ei May\", \"Ei Mavis\" ou \"Ei Mayvis\". O \"Ei Valen\" continua funcionando."),
         Item(63, "2026-12-09", "correcao", "No WhatsApp ela é a May", "No atendimento da loja, a May agora se apresenta como May (não mais como Vênus) e troca qualquer nome antigo por May antes de responder."),
         Item(64, "2026-12-11", "melhoria", "Conta e atualização mais protegidas", "O seu login não vai mais junto no backup automático do Google, e a atualização da Mayvis AI só instala se o arquivo conferir com a impressão digital publicada e vier do endereço oficial. A voz offline também confere o arquivo antes de instalar. Nada muda no seu uso: é só proteção a mais."),
+        Item(65, "2026-12-14", "novo", "Veja quando ela está trabalhando", "Enquanto a Mayvis AI pensa, uma esferinha animada aparece no topo, embaixo do nome, junto com o que ela está fazendo. Mesmo com o teclado aberto, dá para ver que ela não travou."),
     )
 
     fun rotulo(tipo: String): String = when (tipo) { "novo" -> "Novo"; "melhoria" -> "Melhorou"; "correcao" -> "Corrigido"; else -> tipo }

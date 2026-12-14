@@ -9,6 +9,7 @@ import { AvatarDeConta } from "../../id/Avatar";
 import { useCatalogo } from "../../empresa/CatalogoProvider";
 import { AcoesDaResposta } from "./AcoesDaResposta";
 import { merecemAcoes } from "../../voz/logica";
+import { SeloTrabalhando } from "../../components/SeloTrabalhando";
 
 /** Cerca de 30% da altura (como no app Android); encolhe em tela baixa ou com o teclado aberto. */
 function useTamanhoDoOrbe() {
@@ -33,6 +34,7 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
   const voz = useVoz((t) => void enviar(t, true));
 
   const estadoOrbe = voz.estado === "gravando" ? "ouvindo" : enviando || voz.estado === "transcrevendo" ? "pensando" : "ocioso";
+  const fazendo = voz.estado === "transcrevendo" ? "Entendendo o que você disse…" : enviando ? "Pensando…" : "";
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -55,7 +57,18 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
             <IconeMenu />
           </button>
         </div>
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{mensagens.length === 0 ? "Nova conversa" : ativa.titulo}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-semibold">{mensagens.length === 0 ? "Nova conversa" : ativa.titulo}</h2>
+          {/* selo de "trabalhando": aparece só enquanto ela pensa (no celular, linha pequena; em tela grande, pílula) */}
+          <p role="status" aria-live="polite" className="min-h-0">
+            {fazendo && (
+              <span className="selo-linha flex w-fit max-w-full items-center gap-1.5 text-[11px] font-medium tracking-wide text-venus md:mt-0.5 md:rounded-full md:border md:border-venus/40 md:bg-painel/80 md:py-0.5 md:pl-1.5 md:pr-2.5">
+                <SeloTrabalhando tamanho={16} />
+                <span className="truncate">{fazendo}</span>
+              </span>
+            )}
+          </p>
+        </div>
         <button
           type="button"
           onClick={novaConversa}
