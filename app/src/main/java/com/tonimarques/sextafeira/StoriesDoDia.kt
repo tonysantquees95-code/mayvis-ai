@@ -397,8 +397,11 @@ object StoriesDoDia {
         // o toque passa pela Mayvis AI: abre o Instagram e, quando você volta, o status do WhatsApp com a mesma imagem
         val emSequencia = PendingIntent.getActivity(
             ctx, 74_220,
-            Intent(ctx, MainActivity::class.java).setAction(ACAO_INTERATIVO).putExtra("arquivo", arquivo.name).putExtra("pergunta", "")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ChaveInterna.carimbar(
+                ctx,
+                Intent(ctx, MainActivity::class.java).setAction(ACAO_INTERATIVO).putExtra("arquivo", arquivo.name).putExtra("pergunta", "")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val whatsapp = PendingIntent.getActivity(ctx, 74_221, intencaoWhatsApp(ctx, arquivo), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -462,8 +465,11 @@ object StoriesDoDia {
         // o toque passa pela Mayvis AI, que copia a pergunta e abre o Instagram
         val instagram = PendingIntent.getActivity(
             ctx, 74_210,
-            Intent(ctx, MainActivity::class.java).setAction(ACAO_INTERATIVO).putExtra("arquivo", arquivo.name).putExtra("pergunta", tema.pergunta)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ChaveInterna.carimbar(
+                ctx,
+                Intent(ctx, MainActivity::class.java).setAction(ACAO_INTERATIVO).putExtra("arquivo", arquivo.name).putExtra("pergunta", tema.pergunta)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val whatsapp = PendingIntent.getActivity(ctx, 74_211, intencaoWhatsApp(ctx, arquivo), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

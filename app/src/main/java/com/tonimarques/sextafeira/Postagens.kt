@@ -166,7 +166,7 @@ object Postagens {
         criarCanal(gerente)
         val abrir = PendingIntent.getActivity(
             ctx, 8000 + p.id,
-            Intent(ctx, MainActivity::class.java).setAction(ACAO_POSTAR).putExtra("id", p.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ChaveInterna.carimbar(ctx, Intent(ctx, MainActivity::class.java).setAction(ACAO_POSTAR).putExtra("id", p.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val bitmap = try {

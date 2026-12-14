@@ -178,6 +178,7 @@ class Atualizador(private val contexto: Context) {
                 // O Android devolve o resultado para a MainActivity, que abre a tela "Instalar?"
                 val volta = Intent(contexto, MainActivity::class.java).setAction(ACAO_INSTALAR)
                     .putExtra(EXTRA_ROBO, v.ehRobo).putExtra(EXTRA_VERSAO, v.numero)
+                ChaveInterna.carimbar(contexto, volta)
                 val pendente = PendingIntent.getActivity(
                     contexto, if (v.ehRobo) 78 else 77, volta, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
                 )

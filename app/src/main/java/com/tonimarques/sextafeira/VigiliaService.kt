@@ -261,6 +261,7 @@ class VigiliaService : Service() {
             intent.action = MainActivity.ACAO_PEDIDO
             intent.putExtra(MainActivity.EXTRA_PEDIDO, resto)
         }
+        ChaveInterna.carimbar(this, intent)
         try {
             startActivity(intent)
         } catch (e: Exception) {
