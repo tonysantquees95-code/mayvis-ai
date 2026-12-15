@@ -72,7 +72,7 @@ class VetorialIdTest {
 
     @Test
     fun modosLigamOQueUsam() {
-        assertEquals(true to false, Modos.efeito("orbe"))
+        assertEquals(false to false, Modos.efeito("orbe"))
         assertEquals(false to true, Modos.efeito("bolha"))
         assertEquals(false to false, Modos.efeito("silencioso"))
         assertEquals(false to false, Modos.efeito("conversacional"))

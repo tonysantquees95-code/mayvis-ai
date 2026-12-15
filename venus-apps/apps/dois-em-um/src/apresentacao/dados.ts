@@ -89,6 +89,7 @@ export const NOVIDADES: Novidade[] = [
   { id: 71, data: "2026-12-14", tipo: "novo", titulo: "Veja quando ela está trabalhando", texto: "Enquanto a Mayvis AI pensa, uma esferinha animada aparece no topo, junto com o que ela está fazendo. Dá para saber que ela não travou, mesmo com a conversa rolada." },
   { id: 72, data: "2026-12-14", tipo: "melhoria", titulo: "Selo de trabalhando mais fácil de ver", texto: "A esferinha que aparece enquanto ela trabalha ficou mais nítida, com pontos maiores." },
   { id: 73, data: "2026-12-14", tipo: "novo", titulo: "Conversa com mais espaço", texto: "O orbe grande virou um ícone redondo no topo, no centro: continua animado e, ao tocar, você fala com ela. Enquanto ela ouve ou pensa, uma pílula aparece acima da caixa de texto." },
+  { id: 74, data: "2026-12-15", tipo: "melhoria", titulo: "Chamar a May ficou mais simples", texto: "No celular, a May não espera mais \"Ei May\" com o microfone aberto: você toca no orbe para falar. Aqui no computador nada muda." },
 ];
 
 export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };

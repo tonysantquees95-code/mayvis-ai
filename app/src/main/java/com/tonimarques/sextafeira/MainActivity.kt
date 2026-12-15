@@ -151,6 +151,10 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             finish()
             return
         }
+        // Sem chamada por voz: desliga a escuta antiga de quem tinha ligado (o gesto continua como estava).
+        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(PREF_VIGILIA, false)) {
+            prefs.edit().putBoolean(PREF_FUNDO, false).putBoolean(PREF_VIGILIA, false).apply()
+        }
         ferramentas = Ferramentas(this, memoria)
         // A busca no Google roda numa thread de fundo, chamada pela ferramenta buscar_na_internet.
         ferramentas.buscador = { pergunta -> gemini?.buscarNaInternet(pergunta) ?: SegundaIA.pesquisar(pergunta) }
@@ -385,7 +389,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 
-    internal open fun mensagemInicial(): String? = "Olá! Diga \"Ei ${Marca.chamada}\", toque no orbe ou digite abaixo."
+    internal open fun mensagemInicial(): String? = "Olá! Toque no orbe para falar ou digite abaixo."
 
     /** Quando a conversa termina e não há mais nada a ouvir. Na tela principal, volta a esperar a ativação. */
     internal open fun aoFicarOcioso() {
@@ -2067,7 +2071,11 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     // ------------------------------------------------------- escuta (microfone)
-    internal open fun vigiliaLigada() = prefs.getBoolean(PREF_VIGILIA, true)
+    /**
+     * A Mayvis AI não tem mais chamada por voz ("Ei May"): ela é a assistente comercial, e quem tem palavra de chamada
+     * é o Marvin, o mordomo da suíte ("Ei Marvin"). Ela abre tocando no orbe, pelo gesto ou segurando o botão.
+     */
+    internal open fun vigiliaLigada() = false
 
     internal fun temMicrofone() =
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -2393,9 +2401,9 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun podeSobrepor() = Settings.canDrawOverlays(this)
 
     internal fun iniciarEscutaDeFundoSePreciso() {
-        val escuta = prefs.getBoolean(PREF_FUNDO, false) && temMicrofone()
+        // Só o gesto usa o serviço: a escuta de "Ei May" com o app fechado saiu.
         val gesto = prefs.getBoolean(VigiliaService.PREF_GESTO, false)
-        if ((!escuta && !gesto) || !podeSobrepor()) return
+        if (!gesto || !podeSobrepor()) return
         try {
             VigiliaService.iniciar(this)
         } catch (e: Exception) {
