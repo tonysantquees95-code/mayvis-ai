@@ -85,6 +85,7 @@ internal object Novidades {
         Item(66, "2026-12-14", "melhoria", "Selo de trabalhando mais fácil de ver", "A esferinha do topo ficou maior e mais nítida, aparece também enquanto ela fala e fica pelo menos um segundo e meio na tela, mesmo quando a resposta é rápida."),
         Item(67, "2026-12-14", "novo", "Conversa com mais espaço", "O orbe grande saiu do meio da tela e virou um ícone redondo no topo, que continua animado e continua sendo o botão de falar. Enquanto ela ouve, pensa ou fala, uma pílula aparece acima da caixa de texto."),
         Item(68, "2026-12-15", "melhoria", "Chamar a May ficou mais simples", "A May não fica mais esperando \"Ei May\" com o microfone aberto. Para falar com ela, toque no orbe, torça o pulso duas vezes ou segure o botão do celular. Os comandos de música sem chamar também saíram junto."),
+        Item(69, "2026-12-15", "melhoria", "A May abre pelo próprio app", "O gesto de torcer o pulso, o botão do celular e a bolha flutuante não chamam mais a May. Para falar com ela, abra o app e toque no orbe ou escreva. O assistente principal do celular passa a ser o Marvin, o mordomo da Vetorial."),
     )
 
     fun rotulo(tipo: String): String = when (tipo) { "novo" -> "Novo"; "melhoria" -> "Melhorou"; "correcao" -> "Corrigido"; else -> tipo }

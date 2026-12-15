@@ -132,19 +132,14 @@
             </intent-filter>
         </activity>
 
-        <!-- O pop-up do orbe, na parte de baixo da tela -->
+        <!-- O pop-up do orbe, na parte de baixo da tela. Sem ASSIST: o assistente principal do celular agora é o Marvin. -->
         <activity
             android:name=".PopupActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity="com.tonimarques.sextafeira.popup"
-            android:theme="@style/Tema.Popup">
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Tema.Popup" />
 
         <!-- Baixa o recorte de fotos do Google junto com o app -->
         <meta-data
@@ -276,34 +271,6 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Assistente padrão do celular (segurar o botão de início) -->
-        <service
-            android:name=".VenusAssistenteService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
-            <meta-data
-                android:name="android.voice_interaction"
-                android:resource="@xml/assistente" />
-            <intent-filter>
-                <action android:name="android.service.voice.VoiceInteractionService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".VenusSessaoService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION" />
-
-        <service
-            android:name=".VenusReconhecimentoService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.speech.RecognitionService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <meta-data
-                android:name="android.speech"
-                android:resource="@xml/reconhecimento" />
-        </service>
+        <!-- A Mayvis AI deixou de ser assistente padrão do celular (2026-12-15): o assistente principal é o Marvin. -->
     </application>
 </manifest>

@@ -151,9 +151,10 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             finish()
             return
         }
-        // Sem chamada por voz: desliga a escuta antiga de quem tinha ligado (o gesto continua como estava).
-        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(PREF_VIGILIA, false)) {
-            prefs.edit().putBoolean(PREF_FUNDO, false).putBoolean(PREF_VIGILIA, false).apply()
+        // A Mayvis só abre pelo app agora: desliga a escuta antiga e o gesto de quem tinha ligado, e para o serviço.
+        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(PREF_VIGILIA, false) || prefs.getBoolean(VigiliaService.PREF_GESTO, false)) {
+            prefs.edit().putBoolean(PREF_FUNDO, false).putBoolean(PREF_VIGILIA, false).putBoolean(VigiliaService.PREF_GESTO, false).apply()
+            try { VigiliaService.parar(this) } catch (e: Exception) { }
         }
         ferramentas = Ferramentas(this, memoria)
         // A busca no Google roda numa thread de fundo, chamada pela ferramenta buscar_na_internet.
@@ -2401,14 +2402,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun podeSobrepor() = Settings.canDrawOverlays(this)
 
     internal fun iniciarEscutaDeFundoSePreciso() {
-        // Só o gesto usa o serviço: a escuta de "Ei May" com o app fechado saiu.
-        val gesto = prefs.getBoolean(VigiliaService.PREF_GESTO, false)
-        if (!gesto || !podeSobrepor()) return
-        try {
-            VigiliaService.iniciar(this)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Não consegui ligar a escuta em segundo plano.", Toast.LENGTH_SHORT).show()
-        }
+        // Nada mais chama a Mayvis de fora do app (escuta, gesto e botão saíram): o serviço não liga.
     }
 
     // ----------------------------------------------------------- cadastro de produto

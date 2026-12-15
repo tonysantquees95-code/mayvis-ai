@@ -10,8 +10,6 @@ const { pathToFileURL } = require("node:url");
 
 const SERVIDOR = (process.env.VENUS_SERVIDOR || "https://venus-servidor.tonysantquees95.workers.dev").replace(/\/+$/, "");
 const MAC = process.platform === "darwin";
-const ATALHO = "CommandOrControl+Alt+V";
-const NOME_ATALHO = ATALHO.replace("CommandOrControl", MAC ? "Cmd" : "Ctrl");
 const INTERVALO_MS = 15_000;
 const RAIZ_APP = path.join(__dirname, "app");
 
@@ -75,7 +73,6 @@ function atualizarMenu() {
   const iniciar = app.getLoginItemSettings().openAtLogin;
   bandeja.setContextMenu(Menu.buildFromTemplate([
     { label: "Abrir a Mayvis AI", click: mostrar },
-    { label: `Chamar de qualquer tela: ${NOME_ATALHO}`, enabled: false },
     { type: "separator" },
     { label: statusModulo.textoDoStatus(ultimoStatus), enabled: false },
     ...(novaVersao ? [{ label: `Atualizar a Mayvis AI para a versão 1.${novaVersao.numero}`, click: () => void conferirAtualizacao(true) }] : []),
@@ -136,9 +133,7 @@ app.whenReady().then(async () => {
   criarJanela(oculta);
   montarBandeja();
 
-  if (!globalShortcut.register(ATALHO, () => { mostrar(); if (janela) janela.webContents.send("venus:atalho"); })) {
-    notificar("Atalho indisponível", `${NOME_ATALHO} já é usado por outro programa.`);
-  }
+  // Sem atalho global (2026-12-15): chamar de qualquer tela é do Marvin, o assistente principal. A Mayvis abre pela bandeja.
 
   const monitor = statusModulo.criarMonitor();
   void medir(monitor);
