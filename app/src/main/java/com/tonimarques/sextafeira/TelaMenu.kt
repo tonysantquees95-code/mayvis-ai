@@ -128,31 +128,19 @@ internal fun MainActivity.abrirMenu(@Suppress("UNUSED_PARAMETER") ancora: View) 
             )
         ),
         TelaDeAjustes.Secao(
-            "Ativação por voz", listOf(
-                item("Ouvir \"Ei ${Marca.chamada}\" com o app aberto", { "Fala a frase e ela já começa a ouvir o seu pedido." },
-                    MENU_VIGILIA) { vigiliaLigada() },
-                item("Acionar sem dizer \"ei\"", {
-                    "Dizer só \"$n\" ou \"$n, aumentar o volume\" já funciona, sem o \"ei\". Com música ou vídeo tocando, só vale com o \"ei\", para o som do vídeo não chamar a $n."
-                }, MENU_NOME) { prefs.getBoolean(VigiliaService.PREF_NOME, true) },
-                item("Ouvir com o app fechado", {
-                    "Diga \"Ei ${Marca.chamada}\" de qualquer tela e o orbe aparece num pop-up, sem abrir o app inteiro."
-                }, MENU_FUNDO) { prefs.getBoolean(PREF_FUNDO, false) },
+            "Como chamar e ajuda", listOf(
                 TelaDeAjustes.Ajuste("Aprender a usar a $n", { "Vídeos curtos e passo a passo: atendimento no WhatsApp, criar o seu site e Instagram no automático." }) { abrirAprender() },
                 TelaDeAjustes.Ajuste("Guia do primeiro acesso", { "Passo a passo do que ligar nas configurações do celular." }) { Onboarding.mostrar(this) },
                 TelaDeAjustes.Ajuste("O que há de novo", { "Tudo o que mudou, melhorou e foi corrigido nas atualizações." }) { Novidades.mostrarTudo(this) },
                 TelaDeAjustes.Ajuste("Enviar feedback", { "A $n está em fase de testes (beta). Conte o que achou e responda uma pesquisa rápida: isso nos ajuda a melhorar." }) { abrirFeedback() },
                 TelaDeAjustes.Ajuste("Reportar um erro", { "Algo não funcionou? Conte o que aconteceu e a gente corrige." }) { abrirFeedback() },
-                TelaDeAjustes.Ajuste("Voz offline para a ativação", { descricaoVozOffline() }) { tratarVozOffline() },
-                item("Comandos de música sem chamar", {
-                    "Com música tocando, diga só: pausar música, próxima música, música anterior, aumentar volume, diminuir volume. " +
-                        "Funciona com qualquer app de música. Precisa da voz offline e da escuta ligada."
-                }, MENU_MUSICA) { prefs.getBoolean(VigiliaService.PREF_MUSICA, true) },
+                TelaDeAjustes.Ajuste("Voz offline para interromper", { descricaoVozOffline() }) { tratarVozOffline() },
                 item("Torcer o pulso 2 vezes para chamar", {
                     "Gire o celular para um lado e para o outro, duas vezes, com a tela ligada: a $n abre ouvindo, mesmo com música alta. " +
                         "Desligue a \"Câmera rápida\" no app Moto para não abrir os dois."
                 }, MENU_GESTO) { prefs.getBoolean(VigiliaService.PREF_GESTO, false) },
                 item("Funcionar com a tela apagada", {
-                    "Ouve \"Ei ${Marca.chamada}\", os comandos de música e o gesto mesmo com a tela apagada ou bloqueada. " +
+                    "O gesto de torcer o pulso funciona mesmo com a tela apagada ou bloqueada. " +
                         "Acende a tela e aparece por cima do bloqueio; para abrir apps ou mandar mensagem, pede a senha antes. Gasta mais bateria."
                 }, MENU_TELA_APAGADA) { prefs.getBoolean(VigiliaService.PREF_TELA_APAGADA, false) },
                 item("Abrir segurando o botão", {
@@ -477,11 +465,11 @@ internal fun MainActivity.alternarTelaApagada() {
     }
     if (!ligar) return
     val energia = getSystemService(android.os.PowerManager::class.java)
-    val explicacao = "Com a tela apagada, a ${Marca.nome} continua ouvindo \"Ei ${Marca.chamada}\", os comandos de música e o gesto. " +
+    val explicacao = "Com a tela apagada, o gesto de torcer o pulso continua chamando a ${Marca.nome}. " +
         "Para o Android não desligar ela para economizar bateria, permita na próxima tela que ela funcione sem restrição de bateria."
     if (energia?.isIgnoringBatteryOptimizations(packageName) == true) {
         if (!prefs.getBoolean(PREF_FUNDO, false) && !prefs.getBoolean(VigiliaService.PREF_GESTO, false)) {
-            Toast.makeText(this, "Ligue também \"Ouvir com o app fechado\" ou o gesto.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Ligue também o gesto de torcer o pulso.", Toast.LENGTH_LONG).show()
         }
         return
     }

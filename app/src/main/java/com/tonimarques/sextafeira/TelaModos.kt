@@ -9,14 +9,14 @@ import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VIGILIA
 internal object Modos {
     /** O que cada modo liga ou desliga (pura, testada): (escuta contínua com app aberto, escuta com app fechado/bolha). */
     fun efeito(modo: String): Pair<Boolean, Boolean> = when (modo) {
-        "orbe" -> true to false
+        "orbe" -> false to false // sem chamada por voz: o orbe abre ao tocar
         "bolha" -> false to true
         else -> false to false // conversacional e silencioso: nada ouvindo
     }
 
     fun descricao(modo: String) = when (modo) {
         "conversacional" -> "Chat tradicional: você escreve e a Mayvis AI responde por texto."
-        "orbe" -> "Chame pelo nome ou toque no orbe. Pode ficar ouvindo o tempo todo ou só quando chamada."
+        "orbe" -> "Toque no orbe e fale: ela ouve o pedido e responde em voz alta."
         "bolha" -> "Uma bolinha flutuante sobre os outros apps, sem tomar a tela (precisa de \"Exibir sobre outros apps\")."
         else -> "Só automações da loja, webhooks e alertas. O app não abre o chat: ao tocar no ícone você vai direto para a Central da loja."
     }

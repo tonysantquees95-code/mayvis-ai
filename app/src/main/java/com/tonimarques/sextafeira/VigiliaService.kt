@@ -39,7 +39,8 @@ class VigiliaService : Service() {
 
     private var travaDeTela: android.os.PowerManager.WakeLock? = null
 
-    private fun escutaLigada() = prefs.getBoolean(PREF_FUNDO, false)
+    /** A chamada por voz saiu da Mayvis AI (só o Marvin tem "Ei Marvin"); o serviço fica só para o gesto. */
+    private fun escutaLigada() = false
     private fun telaApagadaLigada() = prefs.getBoolean(PREF_TELA_APAGADA, false)
 
     /**

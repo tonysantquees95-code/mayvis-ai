@@ -9,7 +9,7 @@ import java.util.Locale
 object Marca {
 
     val nome: String = "Mayvis AI"
-    /** Como a pessoa chama: "Ei May" (também vale "Ei Mavis", "Ei Mayvis" e "Ei Valen"). */
+    /** Apelido da assistente (ela se apresenta como May). Não há mais chamada por voz: quem tem é o Marvin ("Ei Marvin"). */
     val chamada: String = "May"
     /** Nomes antigos (Vênus, Valen, Valeny) que não podem mais aparecer para o cliente da loja; viram "May". */
     private val NOMES_ANTIGOS = Regex("\\b(V[êe]nus|Valen[iy]?|Vallen)\\b")

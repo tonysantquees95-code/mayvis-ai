@@ -20,7 +20,7 @@ internal object Onboarding {
         ),
         Passo(
             "1. Microfone",
-            "Permita o microfone para eu ouvir \"Ei ${Marca.chamada}\" e os seus pedidos. A voz de ativação roda no próprio celular.",
+            "Permita o microfone para eu ouvir os seus pedidos quando você tocar no orbe. Sem o microfone, você ainda pode escrever.",
             "Permitir microfone",
         ) { it.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 21) },
         Passo(
