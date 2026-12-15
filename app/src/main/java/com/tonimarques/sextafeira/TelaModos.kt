@@ -24,7 +24,8 @@ internal object Modos {
 
 internal fun MainActivity.abrirModos() {
     try {
-        val itens = VetorialId.MODOS.map { m ->
+        // A bolha flutuante saiu da lista: ela chamava a Mayvis por cima dos outros apps, e o assistente principal agora é o Marvin.
+        val itens = VetorialId.MODOS.filter { it != "bolha" }.map { m ->
             TelaDeAjustes.Ajuste(VetorialId.ROTULOS_MODO[m] ?: m, { (if (VetorialId.modo(this) == m) "✓ Em uso. " else "") + Modos.descricao(m) }) { definirModo(m) }
         }
         TelaDeAjustes(this, versaoDoApp(), listOf(TelaDeAjustes.Secao("Escolha um modo", itens)), "COMO USAR A ${Marca.nomeMaiusculo}").show()

@@ -68,7 +68,8 @@ class VigiliaService : Service() {
         }
         travaDeTela = null
     }
-    private fun gestoLigado() = prefs.getBoolean(PREF_GESTO, false)
+    /** O gesto de torcer o pulso também saiu (2026-12-15): o Marvin é o assistente principal. */
+    private fun gestoLigado() = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 

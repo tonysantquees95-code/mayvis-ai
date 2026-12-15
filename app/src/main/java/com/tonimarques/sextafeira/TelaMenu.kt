@@ -124,28 +124,17 @@ internal fun MainActivity.abrirMenu(@Suppress("UNUSED_PARAMETER") ancora: View) 
                     else "Entre com e-mail e senha para usar a conta em todos os aparelhos e sincronizar o tema."
                 }) { abrirConta() },
                 TelaDeAjustes.Ajuste("Meus dispositivos", { "Até 3 aparelhos vinculados e 2 usando ao mesmo tempo. Encerre sessões à distância." }) { abrirDispositivos() },
-                TelaDeAjustes.Ajuste("Como usar a $n", { "Agora: ${VetorialId.ROTULOS_MODO.getValue(VetorialId.modo(this))}. Conversa direta, orbe por voz, bolha flutuante ou silencioso." }) { abrirModos() },
+                TelaDeAjustes.Ajuste("Como usar a $n", { "Agora: ${VetorialId.ROTULOS_MODO.getValue(VetorialId.modo(this))}. Conversa direta, orbe ou silencioso." }) { abrirModos() },
             )
         ),
         TelaDeAjustes.Secao(
-            "Como chamar e ajuda", listOf(
+            "Ajuda", listOf(
                 TelaDeAjustes.Ajuste("Aprender a usar a $n", { "Vídeos curtos e passo a passo: atendimento no WhatsApp, criar o seu site e Instagram no automático." }) { abrirAprender() },
                 TelaDeAjustes.Ajuste("Guia do primeiro acesso", { "Passo a passo do que ligar nas configurações do celular." }) { Onboarding.mostrar(this) },
                 TelaDeAjustes.Ajuste("O que há de novo", { "Tudo o que mudou, melhorou e foi corrigido nas atualizações." }) { Novidades.mostrarTudo(this) },
                 TelaDeAjustes.Ajuste("Enviar feedback", { "A $n está em fase de testes (beta). Conte o que achou e responda uma pesquisa rápida: isso nos ajuda a melhorar." }) { abrirFeedback() },
                 TelaDeAjustes.Ajuste("Reportar um erro", { "Algo não funcionou? Conte o que aconteceu e a gente corrige." }) { abrirFeedback() },
                 TelaDeAjustes.Ajuste("Voz offline para interromper", { descricaoVozOffline() }) { tratarVozOffline() },
-                item("Torcer o pulso 2 vezes para chamar", {
-                    "Gire o celular para um lado e para o outro, duas vezes, com a tela ligada: a $n abre ouvindo, mesmo com música alta. " +
-                        "Desligue a \"Câmera rápida\" no app Moto para não abrir os dois."
-                }, MENU_GESTO) { prefs.getBoolean(VigiliaService.PREF_GESTO, false) },
-                item("Funcionar com a tela apagada", {
-                    "O gesto de torcer o pulso funciona mesmo com a tela apagada ou bloqueada. " +
-                        "Acende a tela e aparece por cima do bloqueio; para abrir apps ou mandar mensagem, pede a senha antes. Gasta mais bateria."
-                }, MENU_TELA_APAGADA) { prefs.getBoolean(VigiliaService.PREF_TELA_APAGADA, false) },
-                item("Abrir segurando o botão", {
-                    "Define a $n como assistente padrão: segure o botão de início ou de ligar para chamar o orbe."
-                }, MENU_ASSISTENTE),
             )
         ),
         TelaDeAjustes.Secao(
