@@ -716,7 +716,7 @@ class Gemini(
             if (chave.isBlank() && docs.any { it.bytes != null }) return null
             val antes = if (conversa.isEmpty()) "" else "Conversa até aqui sobre os arquivos:\n" +
                 conversa.takeLast(4).joinToString("\n") { "Usuário: ${it.first}\nMayvis AI: ${it.second}" } + "\n\n"
-            val pedido = antes + "Você é a Mayvis AI, assistente pessoal e da loja do ${Perfil.dono}. Responda em português do Brasil, direto e sem markdown. " +
+            val pedido = antes + "Você é a Mayvis AI, assistente comercial da loja do ${Perfil.dono}. Responda em português do Brasil, direto e sem markdown. " +
                 "Entenda sozinha o que é cada arquivo (foto de produto, nota fiscal, boleto, print, documento, planilha, áudio...). " +
                 "Use o conteúdo dos arquivos e, quando a pergunta pedir, também o seu conhecimento geral; diga quando algo não está nos arquivos. " +
                 (if (docs.size > 1) "Quando ajudar, diga de qual arquivo veio cada informação. " else "") +

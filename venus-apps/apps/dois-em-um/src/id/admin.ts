@@ -1,4 +1,4 @@
-// A conta do administrador (dono da Vetorial Tech): o servidor diz no batimento. Só ela usa a parte de assistente pessoal.
+// A conta do administrador (dono da Vetorial Tech): o servidor diz no batimento. Só ela vê as ferramentas de administrador.
 const CHAVE = "venus.admin";
 type Guarda = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const padrao = (): Guarda | null => { try { return localStorage; } catch { return null; } };

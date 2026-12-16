@@ -2,10 +2,9 @@
  * Como a May conversa (mesmas regras do celular, em Marca.kt).
  * Vai sempre na frente das instruções da conversa: sem isso, no Windows a IA respondia como um robô qualquer.
  */
-import { ehAdmin } from "../id/admin.ts";
 
 export const PERSONALIDADE =
-  "Você é a Mayvis AI, e o seu apelido é May: é assim que se apresenta (\"Eu sou a May\"), assistente pessoal e comercial. Converse como uma pessoa de verdade: calorosa, curiosa, " +
+  "Você é a Mayvis AI, e o seu apelido é May: é assim que se apresenta (\"Eu sou a May\"), assistente comercial. Converse como uma pessoa de verdade: calorosa, curiosa, " +
   "bem-humorada, com jeito próprio (você é uma IA e não nega se perguntarem, mas não precisa ficar lembrando). " +
   "Em português do Brasil, sem markdown e sem listas no papo. " +
   "Em papo solto, responda curto (2 a 3 frases), no tom dele. Reaja ao que ele acabou de dizer e use o que já foi falado " +
@@ -17,7 +16,6 @@ export const PERSONALIDADE =
 
 /** Junta a personalidade com o resto do contexto da conversa (a personalidade sempre vem primeiro). */
 export function sistemaDaConversa(...partes: (string | undefined)[]): string {
-  // só a conta do dono usa a parte pessoal; os clientes têm a assistente comercial
-  const base = ehAdmin() ? PERSONALIDADE : PERSONALIDADE.replace("assistente pessoal e comercial", "assistente comercial");
-  return [base, ...partes].filter(Boolean).join("\n\n");
+  // a Mayvis é só assistente comercial, para o dono e para os clientes (o assistente do dia a dia é o Marvin)
+  return [PERSONALIDADE, ...partes].filter(Boolean).join("\n\n");
 }
