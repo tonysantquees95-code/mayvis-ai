@@ -1,6 +1,7 @@
 import { useCallback } from "react";
-import { perguntarIAcomDetalhe } from "../ia/cliente";
-import { responderAoVivo } from "../ia/aoVivo";
+import { perguntarIAcomFerramentas, pesquisarPelaConta } from "../ia/cliente";
+import { responderAoVivo, cotacao, previsao, nomeDaMoeda } from "../ia/aoVivo";
+import type { Recursos } from "../ia/ferramentas";
 import { URL_API } from "@venus/nucleo";
 import { sistemaDaConversa } from "../ia/personalidade";
 import { nivelDoRaciocinio } from "../ia/raciocinio";
@@ -82,10 +83,19 @@ export function useChat() {
           if (deveFalar(porVoz, prefs.falarRespostas)) falar(aoVivo.texto);
           return;
         }
-        const { texto: texto2, detalhe } = await perguntarIAcomDetalhe(
+        // ferramentas só de leitura (com o Vetorial ID): a May consulta loja, internet, cotação, tempo e Instagram quando precisa
+        const recursos: Recursos = {
+          produtos: () => cat.garantir(120_000),
+          pesquisar: pesquisarPelaConta,
+          cotacao: async (codigo) => (await cotacao({ codigo, nome: nomeDaMoeda(codigo) })).texto,
+          previsao: async (cidade, dia) => (await previsao({ dia, cidade }, empresa.cidade)).texto,
+          instagram: () => mk.resumoInstagram
+        };
+        const { texto: texto2, detalhe } = await perguntarIAcomFerramentas(
           sistemaDaConversa(contextoDaEmpresa(empresa), contextoDeCatalogo(produtos, limpo), contextoDeMarketing(mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, Date.now(), mk.resumoInstagram)),
           historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto })),
-          nivelDoRaciocinio(limpo)
+          nivelDoRaciocinio(limpo),
+          recursos
         );
         anexar(id, resposta(texto2, detalhe));
         if (deveFalar(porVoz, prefs.falarRespostas)) falar(texto2);

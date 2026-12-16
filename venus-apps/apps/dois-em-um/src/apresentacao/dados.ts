@@ -94,6 +94,7 @@ export const NOVIDADES: Novidade[] = [
   { id: 76, data: "2026-12-16", tipo: "melhoria", titulo: "A May agora é a assistente da sua loja", texto: "A May passa a se apresentar só como assistente comercial: ela cuida das vendas, do estoque, das clientes, do catálogo e do Instagram. O assistente do dia a dia é o Marvin, o mordomo da Vetorial." },
   { id: 77, data: "2026-12-16", tipo: "melhoria", titulo: "A May ficou só com a loja", texto: "No Windows, os comandos do computador (abrir programa, volume, bloquear a tela) saíram da May e agora são com o Marvin. Ela cuida das vendas, do estoque, das clientes, do catálogo e do Instagram." },
   { id: 78, data: "2026-12-16", tipo: "melhoria", titulo: "A May pensa na medida certa", texto: "No papo ela responde rápido. Em decisões, comparações e explicações ela pensa um pouco antes. Em lógica e contas com enunciado ela pensa a fundo e confere as contas antes de responder." },
+  { id: 79, data: "2026-12-16", tipo: "novo", titulo: "A May consulta antes de responder", texto: "Com o Vetorial ID ela procura sozinha no catálogo da loja, na internet, na cotação, na previsão do tempo e no resumo do Instagram quando a resposta depende disso. Ela só consulta: não muda nada na loja, não publica e não manda mensagens." },
 ];
 
 export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };

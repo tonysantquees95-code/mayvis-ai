@@ -1,5 +1,6 @@
 import { URL_API } from "@venus/nucleo";
 import { ESFORCO, TEMPO_MS, sistemaComRaciocinio, type Nivel } from "./raciocinio";
+import { AVISO_FERRAMENTAS, DECLARACOES, conversarComFerramentas, type MensagemOpenAI, type Recursos, type RespostaDoModelo } from "./ferramentas";
 
 export interface MensagemIA { papel: "user" | "assistant"; texto: string }
 
@@ -85,4 +86,58 @@ export async function perguntarIAcomDetalhe(sistema: string | undefined, mensage
     const detalhe = e instanceof Error ? e.message : "";
     throw new Error(/rota:(401|403)/.test(detalhe) ? "Entre com o seu Vetorial ID (em Ajustes) para a May responder." : navigator.onLine === false ? "Sem internet." : `Não consegui falar com o servidor agora${detalhe ? ` (${detalhe})` : ""}. Tente de novo em instantes.`);
   }
+}
+
+/** Pesquisa na internet pela conta (Tavily no servidor), para a ferramenta pesquisar_na_internet. */
+export async function pesquisarPelaConta(pergunta: string): Promise<{ resposta: string; fontes: { titulo: string; url: string; trecho?: string }[] }> {
+  if (!tokenDaConta) throw new Error("sem conta");
+  const r = await fetch(`${URL_API}/ia/v1/pesquisa`, {
+    method: "POST",
+    signal: AbortSignal.timeout(20_000),
+    headers: { "content-type": "application/json", authorization: `Bearer ${tokenDaConta}` },
+    body: JSON.stringify({ pergunta })
+  });
+  if (!r.ok) throw new Error(`pesquisa ${r.status}`);
+  const d = (await r.json()) as { resposta?: string; fontes?: { titulo: string; url: string; trecho?: string }[] };
+  return { resposta: d.resposta ?? "", fontes: Array.isArray(d.fontes) ? d.fontes : [] };
+}
+
+// as ferramentas vão só nos gpt-oss (os mesmos do celular); o llama fica para a conversa simples de reserva
+const MODELOS_COM_FERRAMENTAS = MODELOS.filter((m) => m.startsWith("openai/gpt-oss"));
+
+/**
+ * Como o perguntarIAcomDetalhe, mas com as ferramentas só de leitura (loja, internet, cotação, tempo, Instagram).
+ * Só com o Vetorial ID: sem conta, ou se algo falhar, responde do jeito de sempre (sem ferramentas).
+ */
+export async function perguntarIAcomFerramentas(sistema: string | undefined, mensagens: MensagemIA[], nivel: Nivel, recursos: Recursos): Promise<{ texto: string; detalhe: string }> {
+  if (!tokenDaConta) return perguntarIAcomDetalhe(sistema, mensagens, nivel);
+  const sis = sistemaComRaciocinio([sistema, AVISO_FERRAMENTAS].filter(Boolean).join("\n\n"), nivel);
+  const inicio: MensagemOpenAI[] = [{ role: "system", content: sis ?? "" }, ...mensagens.slice(-20).map((m): MensagemOpenAI => (m.papel === "user" ? { role: "user", content: m.texto } : { role: "assistant", content: m.texto }))];
+  const t0 = performance.now();
+  let falha = "";
+  for (const model of MODELOS_COM_FERRAMENTAS) {
+    try {
+      const chamar = async (messages: MensagemOpenAI[], comFerramentas: boolean): Promise<RespostaDoModelo> => {
+        const r = await fetch(`${URL_API}/ia/v1/chat/completions`, {
+          method: "POST",
+          signal: AbortSignal.timeout(TEMPO_MS[nivel]),
+          headers: { "content-type": "application/json", authorization: `Bearer ${tokenDaConta}` },
+          // na última rodada as ferramentas continuam declaradas (o histórico tem consultas), mas com tool_choice "none"
+          body: JSON.stringify({ model, messages, tools: DECLARACOES, tool_choice: comFerramentas ? "auto" : "none", reasoning_effort: ESFORCO[nivel] })
+        });
+        if (r.status === 401 || r.status === 409) throw new Error("conta");
+        if (!r.ok) throw new Error(String(r.status));
+        const j = (await r.json()) as { choices?: { message?: RespostaDoModelo }[] };
+        return j.choices?.[0]?.message ?? {};
+      };
+      const { texto, consultas } = await conversarComFerramentas(inicio, chamar, recursos);
+      const usadas = consultas.length ? ` (consultou: ${[...new Set(consultas)].join(", ")})` : "";
+      return { texto, detalhe: `conta com ferramentas: ok em ${seg(performance.now() - t0)}${usadas}` };
+    } catch (e) {
+      falha = motivo(e);
+      if (falha === "conta") break;
+    }
+  }
+  const r = await perguntarIAcomDetalhe(sistema, mensagens, nivel);
+  return { texto: r.texto, detalhe: `ferramentas: ${falha} em ${seg(performance.now() - t0)} → ${r.detalhe}` };
 }
