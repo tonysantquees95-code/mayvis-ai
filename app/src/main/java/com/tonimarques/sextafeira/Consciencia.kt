@@ -108,7 +108,7 @@ object Consciencia {
             "ESTADO: ${estadoCurto(ctx)}.",
             "MEMÓRIA: $contagem. $estudo.",
             "FERRAMENTAS DE AÇÃO:\n$ferramentasTexto",
-            "COMANDOS RÁPIDOS (sem IA): lembretes e alarmes, contas e finanças, loja (pedidos, estoque, lucro, cadastrar produto, nota de compra), " +
+            "COMANDOS RÁPIDOS (sem IA): lembretes, contas e finanças, loja (pedidos, estoque, lucro, cadastrar produto, nota de compra), " +
                 "Instagram (posts programados, stories da manhã e da tarde, enquete), ideias de post, estudo (\"estuda agora\", \"mostra o que você aprendeu\"), " +
                 "anexos de fotos e arquivos, pesquisa de produto pela foto, atualização do app e do robô.",
             "LIMITES: Groq grátis ~1.000 pedidos e 200 mil tokens por dia por modelo; Cloudflare 10 mil neurons por dia; Gemini grátis ~20 pedidos por dia " +

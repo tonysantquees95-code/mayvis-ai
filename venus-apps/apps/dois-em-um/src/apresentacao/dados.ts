@@ -92,6 +92,7 @@ export const NOVIDADES: Novidade[] = [
   { id: 74, data: "2026-12-15", tipo: "melhoria", titulo: "Chamar a May ficou mais simples", texto: "No celular, a May não espera mais \"Ei May\" com o microfone aberto: você toca no orbe para falar. Aqui no computador nada muda." },
   { id: 75, data: "2026-12-15", tipo: "melhoria", titulo: "A May abre pelo próprio app", texto: "O atalho Ctrl+Alt+V não chama mais a May de qualquer tela: abra o app ou toque no ícone da bandeja. Chamar de qualquer tela passa a ser do Marvin, o mordomo da Vetorial." },
   { id: 76, data: "2026-12-16", tipo: "melhoria", titulo: "A May agora é a assistente da sua loja", texto: "A May passa a se apresentar só como assistente comercial: ela cuida das vendas, do estoque, das clientes, do catálogo e do Instagram. O assistente do dia a dia é o Marvin, o mordomo da Vetorial." },
+  { id: 77, data: "2026-12-16", tipo: "melhoria", titulo: "A May ficou só com a loja", texto: "No Windows, os comandos do computador (abrir programa, volume, bloquear a tela) saíram da May e agora são com o Marvin. Ela cuida das vendas, do estoque, das clientes, do catálogo e do Instagram." },
 ];
 
 export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };
