@@ -44,12 +44,25 @@ class Gemini(
     @Volatile
     private var profundo = false
 
+    /** true numa pergunta de lógica ou de contas: pensa ainda mais (Groq no esforço alto, Gemini com orçamento maior). */
+    @Volatile
+    private var fundo = false
+
+    /** O nível de raciocínio da pergunta atual. */
+    private val nivel: Raciocinio.Nivel
+        get() = when {
+            fundo -> Raciocinio.Nivel.FUNDO
+            profundo -> Raciocinio.Nivel.PENSAR
+            else -> Raciocinio.Nivel.RAPIDO
+        }
+
     /** Recebe o texto que já chegou enquanto a IA ainda escreve (só nas IAs que respondem em fluxo, como a Groq). */
     @Volatile
     private var aoTextoAtual: ((String) -> Unit)? = null
 
-    fun enviar(pedido: String, pensarMais: Boolean = false, aoTexto: ((String) -> Unit)? = null): RespostaIA {
-        profundo = pensarMais
+    fun enviar(pedido: String, pensarMais: Boolean = false, aoTexto: ((String) -> Unit)? = null, aFundo: Boolean = false): RespostaIA {
+        profundo = pensarMais || aFundo
+        fundo = aFundo
         aoTextoAtual = aoTexto
         val inicio = historico.length()
         val usadas = mutableListOf<Pair<String, JSONObject>>()
@@ -255,7 +268,7 @@ class Gemini(
             )
         // O ajuste de raciocínio: pergunta difícil = mais "tempo de pensar"; pergunta comum = sem pensar por dentro
         // (é o que mais atrasa os modelos Flash novos). Modelo que recusar o ajuste (erro 400) recebe sem ele.
-        val ajuste = JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", if (profundo) Raciocinio.ORCAMENTO else 0))
+        val ajuste = JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", nivel.orcamento))
         val comAjuste = JSONObject(corpo.toString()).put("generationConfig", ajuste).toString().toByteArray(Charsets.UTF_8)
         val semAjuste = corpo.toString().toByteArray(Charsets.UTF_8)
         var ultimaResposta: Pair<Int, JSONObject>? = null
@@ -266,7 +279,7 @@ class Gemini(
         var groqTentou = false
         if (SegundaIA.principal()) {
             groqTentou = true
-            SegundaIA.responder(corpo, if (profundo) 60_000 else 25_000, esforco = if (profundo) "medium" else "low", aoTexto = aoTextoAtual)?.let { return 200 to it }
+            SegundaIA.responder(corpo, if (profundo) 60_000 else 25_000, esforco = nivel.esforco, aoTexto = aoTextoAtual)?.let { return 200 to it }
         }
 
         // Passou para a reserva há mais de 10 minutos: tenta de novo o modelo principal.
@@ -312,7 +325,7 @@ class Gemini(
             }
         }
         // 3) Nenhum Gemini respondeu: a IA reserva (Groq ou Grok), se estiver configurada.
-        if (!groqTentou) SegundaIA.responder(corpo, if (profundo) 60_000 else 30_000)?.let { return 200 to it }
+        if (!groqTentou) SegundaIA.responder(corpo, if (profundo) 60_000 else 30_000, esforco = nivel.esforco)?.let { return 200 to it }
         return ultimaResposta ?: throw (ultimoErro ?: IOException("sem conexão"))
     }
 

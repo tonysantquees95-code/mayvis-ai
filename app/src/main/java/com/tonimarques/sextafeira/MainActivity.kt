@@ -1778,7 +1778,9 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ocupado = true
         val id = ++pedidoAtual
         // Pergunta que pede raciocínio: ela pensa com mais calma (e pode responder mais completo)
-        val pensarMais = Raciocinio.precisaPensar(pedido)
+        // raciocínio sob medida: papo é rápido; decisão pensa um pouco; lógica e contas pensam a fundo
+        val nivel = Raciocinio.nivel(pedido)
+        val pensarMais = nivel != Raciocinio.Nivel.RAPIDO
         mudarEstado(Orbe.Estado.PENSANDO, if (pensarMais) "PENSANDO COM CALMA…" else "PENSANDO…")
         ferramentas.ultimasFontes = emptyList()
 
@@ -1836,7 +1838,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } catch (e: Exception) {
                     pedido
                 } else pedido
-                assistente.enviar(comDados, pensarMais, aoTexto)
+                // decisão de negócio com os números da loja também pensa a fundo (contas de margem, giro, ticket)
+                assistente.enviar(comDados, pensarMais, aoTexto, aFundo = nivel == Raciocinio.Nivel.FUNDO || comDados != pedido)
             } catch (e: Exception) {
                 Gemini.RespostaIA(false, "Algo deu errado: ${e.message}")
             }

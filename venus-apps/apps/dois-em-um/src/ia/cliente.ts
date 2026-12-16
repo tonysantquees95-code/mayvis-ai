@@ -1,4 +1,5 @@
 import { URL_API } from "@venus/nucleo";
+import { ESFORCO, TEMPO_MS, sistemaComRaciocinio, type Nivel } from "./raciocinio";
 
 export interface MensagemIA { papel: "user" | "assistant"; texto: string }
 
@@ -9,14 +10,19 @@ export function definirTokenIA(t: string | undefined) { tokenDaConta = t ?? ""; 
 // mesma ordem do celular: o llama-3.3 pode não estar liberado na Groq (404), por isso é o último
 const MODELOS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
 
-async function pelaConta(sistema: string | undefined, mensagens: MensagemIA[]): Promise<string> {
+async function pelaConta(sistema: string | undefined, mensagens: MensagemIA[], nivel: Nivel): Promise<string> {
   let ultimo = "";
   for (const model of MODELOS) {
     const r = await fetch(`${URL_API}/ia/v1/chat/completions`, {
       method: "POST",
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(TEMPO_MS[nivel]),
       headers: { "content-type": "application/json", authorization: `Bearer ${tokenDaConta}` },
-      body: JSON.stringify({ model, messages: [...(sistema ? [{ role: "system", content: sistema }] : []), ...mensagens.map((m) => ({ role: m.papel, content: m.texto }))] })
+      body: JSON.stringify({
+        model,
+        messages: [...(sistema ? [{ role: "system", content: sistema }] : []), ...mensagens.map((m) => ({ role: m.papel, content: m.texto }))],
+        // raciocínio sob medida: papo sem "pensar" (rápido); decisão pensa um pouco; lógica e contas pensam a fundo
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: ESFORCO[nivel] } : {})
+      })
     });
     if (r.status === 401 || r.status === 409) throw new Error("conta");
     if (r.ok) {
@@ -32,12 +38,13 @@ async function pelaConta(sistema: string | undefined, mensagens: MensagemIA[]): 
   throw new Error(`ia:${ultimo}`);
 }
 
-async function pelaRota(sistema: string | undefined, mensagens: MensagemIA[]): Promise<string> {
+async function pelaRota(sistema: string | undefined, mensagens: MensagemIA[], nivel: Nivel): Promise<string> {
   const r = await fetch(`${URL_API}/v1/chat`, {
     method: "POST",
-    signal: AbortSignal.timeout(15_000),
+    // lógica e contas vão para quem pensa (no servidor: DeepSeek com raciocínio, ou a Groq no esforço alto)
+    signal: AbortSignal.timeout(nivel === "fundo" ? 100_000 : nivel === "pensar" ? 40_000 : 15_000),
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sistema: sistema?.slice(0, 3900) || undefined, mensagens })
+    body: JSON.stringify({ sistema: sistema?.slice(0, 3900) || undefined, mensagens, ...(nivel === "fundo" ? { tarefa: "logica" } : {}) })
   });
   if (!r.ok) {
     let codigo = "";
@@ -53,24 +60,25 @@ const seg = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")}s`;
 const motivo = (e: unknown) => (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError") ? "tempo esgotado" : e instanceof Error ? e.message.slice(0, 40) : "erro");
 
 /** Pergunta à May. Logado: pela IA da conta (a do celular); se falhar (ou sem conta), pela rota pública. */
-export async function perguntarIA(sistema: string | undefined, mensagens: MensagemIA[]): Promise<string> {
-  return (await perguntarIAcomDetalhe(sistema, mensagens)).texto;
+export async function perguntarIA(sistema: string | undefined, mensagens: MensagemIA[], nivel: Nivel = "rapido"): Promise<string> {
+  return (await perguntarIAcomDetalhe(sistema, mensagens, nivel)).texto;
 }
 
 /** Igual ao perguntarIA, mas devolve também o caminho e os tempos de cada tentativa (ex.: "conta: 429 em 0,4s → rota: ok em 2,1s"). */
-export async function perguntarIAcomDetalhe(sistema: string | undefined, mensagens: MensagemIA[]): Promise<{ texto: string; detalhe: string }> {
+export async function perguntarIAcomDetalhe(sistema: string | undefined, mensagens: MensagemIA[], nivel: Nivel = "rapido"): Promise<{ texto: string; detalhe: string }> {
   const recentes = mensagens.slice(-20);
+  const sis = sistemaComRaciocinio(sistema, nivel);
   const passos: string[] = [];
   if (tokenDaConta) {
     const t0 = performance.now();
     try {
-      const texto = await pelaConta(sistema, recentes);
+      const texto = await pelaConta(sis, recentes, nivel);
       return { texto, detalhe: `conta: ok em ${seg(performance.now() - t0)}` };
     } catch (e) { passos.push(`conta: ${motivo(e)} em ${seg(performance.now() - t0)}`); }
   } else passos.push("sem login na conta");
   const t1 = performance.now();
   try {
-    const texto = await pelaRota(sistema, recentes);
+    const texto = await pelaRota(sis, recentes, nivel);
     passos.push(`rota: ok em ${seg(performance.now() - t1)}`);
     return { texto, detalhe: passos.join(" → ") };
   } catch (e) {
