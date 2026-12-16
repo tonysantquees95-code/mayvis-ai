@@ -54,7 +54,18 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     var ultimasFontes: List<Web.Fonte> = emptyList()
 
     // ------------------------------------------------------------- descrições
-    fun declaracoes(): JSONArray = JSONArray()
+    /** As ferramentas que a IA pode usar. As do dia a dia (música, lanterna, alarme, abrir apps e jogos) ficaram com o Marvin. */
+    fun declaracoes(): JSONArray {
+        val todas = todasAsDeclaracoes()
+        val comerciais = JSONArray()
+        for (i in 0 until todas.length()) {
+            val d = todas.getJSONObject(i)
+            if (d.optString("name") !in SO_DO_MARVIN) comerciais.put(d)
+        }
+        return comerciais
+    }
+
+    private fun todasAsDeclaracoes(): JSONArray = JSONArray()
         .put(
             funcao(
                 "sobre_mim",
@@ -326,6 +337,8 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     // ------------------------------------------------------------- execução
     /** Chamado fora da thread principal; roda a ação na thread principal e espera o resultado. */
     fun executar(nome: String, argumentos: JSONObject): String {
+        // A Mayvis é só assistente comercial: o que é do dia a dia agora é com o Marvin.
+        if (nome in SO_DO_MARVIN) return COM_O_MARVIN
         // Ferramentas que usam a internet rodam na thread de quem chamou (nunca na principal).
         if (nome in USAM_REDE) return executarSeguro(nome, argumentos)
         if (Looper.myLooper() == Looper.getMainLooper()) return executarSeguro(nome, argumentos)
@@ -1401,6 +1414,14 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
             .replace(Regex("\\p{Mn}+"), "")
 
     companion object {
+        /** Funções de assistente pessoal que saíram da Mayvis (16/12/2026); o assistente do dia a dia é o Marvin. */
+        val SO_DO_MARVIN = setOf(
+            "tocar_musica", "controlar_midia", "lanterna", "criar_alarme", "criar_timer", "abrir_app",
+            "abrir_configuracao", "abrir_mapa", "salvar_lugar", "salvar_lugar_aqui", "vortex", "vindex",
+        )
+        const val COM_O_MARVIN =
+            "Isso agora é com o Marvin, o mordomo da Vetorial. Eu cuido da sua loja: vendas, estoque, clientes, catálogo e Instagram."
+
         /**
          * Ler mensagens precisa do acesso às notificações. No Brasil, o Android bloqueia a instalação de apps
          * de fora da Play Store que pedem esse acesso (proteção contra golpes), então o leitor fica desligado.

@@ -1,4 +1,3 @@
-import { ehAdmin } from "../id/admin";
 import { useCallback } from "react";
 import { perguntarIAcomDetalhe } from "../ia/cliente";
 import { responderAoVivo } from "../ia/aoVivo";
@@ -15,7 +14,6 @@ import { contextoDaEmpresa } from "../empresa/logica";
 import { usePreferencias } from "../ajustes/Preferencias";
 import { falar } from "../voz/useVoz";
 import { deveFalar } from "../voz/logica";
-import { ponteDesktop } from "../desktop/ponte";
 import { abrirNoApp } from "../id/Avatar";
 import { useCatalogo } from "../empresa/CatalogoProvider";
 import { useFormulariosDaLoja } from "../empresa/FormulariosDaLoja";
@@ -62,14 +60,7 @@ export function useChat() {
           forms.abrir(intencao, (t) => { anexar(id, resposta(t)); if (deveFalar(porVoz, prefs.falarRespostas)) falar(t); });
           return;
         }
-        // no Windows, "abrir calculadora", "aumentar volume", "bloquear a tela"… só no login do administrador
-        const pc = ehAdmin() ? await ponteDesktop()?.comando(limpo).catch(() => undefined) : undefined;
-        if (pc?.tratado) {
-          const t = pc.texto ?? "Feito.";
-          anexar(id, resposta(t));
-          if (deveFalar(porVoz, prefs.falarRespostas)) falar(t);
-          return;
-        }
+        // comandos do computador (abrir programa, volume, bloquear a tela) agora são com o Marvin
         // preço e estoque vêm direto do site (catálogo guardado, renovado se tiver mais de 2 min): rápido e sem inventar
         let produtos = cat.produtos;
         if (perguntaDeProduto(limpo)) {
