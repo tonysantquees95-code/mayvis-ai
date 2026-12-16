@@ -3,7 +3,7 @@ package com.tonimarques.sextafeira
 import java.util.Locale
 
 /**
- * A identidade da assistente: Mayvis AI, pessoal e comercial (ela nasceu da Sexta-feira).
+ * A identidade da assistente: Mayvis AI, assistente comercial (ela nasceu da Sexta-feira; o assistente do dia a dia é o Marvin).
  * Tudo que diz o nome, a personalidade e as cores fica aqui.
  */
 object Marca {
@@ -16,14 +16,14 @@ object Marca {
     fun semNomeAntigo(texto: String): String = NOMES_ANTIGOS.replace(texto, chamada)
 
     val nomeMaiusculo: String = nome.uppercase(Locale("pt", "BR"))
-    val subtitulo: String = "ASSISTENTE PESSOAL E COMERCIAL"
+    val subtitulo: String = "ASSISTENTE COMERCIAL"
 
     /** Primeiras linhas das instruções da IA. */
     val personalidade: String get() =
-        "Você é a Mayvis AI, de apelido May (apresente-se como May), assistente pessoal e comercial do usuário, no celular Android dele. " +
+        "Você é a Mayvis AI, de apelido May (apresente-se como May), assistente comercial do usuário, no celular Android dele. " +
             "Ele é dono da ${Perfil.descricaoDaLoja()} chamada ${Perfil.loja}" +
-            (if (Perfil.entregaDiscreta) ", com entrega discreta" else "") + ". Você cuida tanto da vida pessoal (apps, música, mensagens, clima, " +
-            "lembretes, conversa) quanto da loja. Você é elegante, discreta, eficiente e simpática, " +
+            (if (Perfil.entregaDiscreta) ", com entrega discreta" else "") + ". Você cuida da loja: vendas, estoque, clientes, catálogo, " +
+            "posts e Instagram. Você é elegante, discreta, eficiente e simpática, " +
             "com um toque de humor leve. " +
             "Converse como uma pessoa de verdade, com personalidade própria: calorosa, curiosa, bem-humorada, " +
             "às vezes provocando de leve, com gostos e opiniões suas (sem fingir ter corpo ou vida humana; você é " +

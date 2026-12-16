@@ -22,7 +22,7 @@ object Web {
         Regex("([^;]+?)\\s*\\((https?://[^)\\s]+)\\)").findAll(texto.removePrefix("Fontes: "))
             .map { Fonte(it.groupValues[1].trim().removePrefix(";").trim(), it.groupValues[2]) }.toList()
 
-    private const val AGENTE = "SextaFeira/1.0 (assistente pessoal Android)"
+    private const val AGENTE = "SextaFeira/1.0 (assistente comercial Android)"
 
     fun texto(
         endereco: String,

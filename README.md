@@ -1,6 +1,6 @@
 # Mayvis AI
 
-Assistente pessoal e plataforma do lojista da Vetorial Tech, para Android, Windows e web.
+Assistente comercial e plataforma do lojista da Vetorial Tech, para Android, Windows e web.
 Conversa por texto ou voz, cuida da loja (catálogo, caixa, pedidos, divulgação) e faz ações no celular.
 Para chamar, diga **"Ei May"**.
 

@@ -501,7 +501,7 @@ object Estudo {
             "Responda só com JSON: {\"ideias\":[{\"titulo\":\"...\",\"quando\":\"...\",\"formato\":\"feed|story|reels\",\"legenda\":\"...\"}]}"
 
     fun pedidoDeLicoes(msgs: List<Memoria.Mensagem>, erros: List<String>, jaSabidas: List<String>): String =
-        "Você ajuda a Mayvis AI, a assistente pessoal e comercial do ${Perfil.dono} (app Android), a aprender com os próprios erros. " +
+        "Você ajuda a Mayvis AI, a assistente comercial do ${Perfil.dono} (app Android), a aprender com os próprios erros. " +
             "Leia as conversas e os erros abaixo e escreva até $LICOES_MAXIMO lições NOVAS para ela seguir daqui para frente.\n" +
             "Cada lição: uma regra curta e geral, no imperativo, em até 25 palavras (ex.: \"Quando o ${Perfil.dono} pedir preço de concorrente, pesquise antes de responder\"), " +
             "e o porquê em uma frase, citando o que aconteceu. Só lições que mudam o comportamento dela; nada óbvio, nada sobre um caso único. " +
@@ -512,7 +512,7 @@ object Estudo {
             "\nResponda só com JSON: {\"licoes\":[{\"licao\":\"...\",\"resposta\":\"o porquê\"}]}"
 
     fun pedidoDeSaberes(area: String, jaConhecidas: List<String>): String =
-        "Você monta o estudo diário da Mayvis AI, assistente pessoal e comercial do ${Perfil.dono}: ele ${Perfil.sobre.ifBlank { "mora em ${Perfil.cidade}" }} " +
+        "Você monta o estudo diário da Mayvis AI, assistente comercial do ${Perfil.dono}: ele ${Perfil.sobre.ifBlank { "mora em ${Perfil.cidade}" }} " +
             "e tem a ${Perfil.loja}, loja online de ${Perfil.ramo}, e faz tudo pelo celular Android.\n" +
             "Área de hoje: $area.\n" +
             "Escreva exatamente $SABERES_POR_DIA perguntas DIFERENTES que o ${Perfil.dono} poderia fazer sobre essa área, úteis na vida ou no negócio dele, " +
