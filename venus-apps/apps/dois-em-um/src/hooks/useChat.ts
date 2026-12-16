@@ -3,6 +3,7 @@ import { perguntarIAcomDetalhe } from "../ia/cliente";
 import { responderAoVivo } from "../ia/aoVivo";
 import { URL_API } from "@venus/nucleo";
 import { sistemaDaConversa } from "../ia/personalidade";
+import { nivelDoRaciocinio } from "../ia/raciocinio";
 import { useMarketing } from "../empresa/MarketingProvider";
 import { contextoDeMarketing } from "../empresa/marketing";
 import type { Mensagem } from "../tipos";
@@ -83,7 +84,8 @@ export function useChat() {
         }
         const { texto: texto2, detalhe } = await perguntarIAcomDetalhe(
           sistemaDaConversa(contextoDaEmpresa(empresa), contextoDeCatalogo(produtos, limpo), contextoDeMarketing(mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, Date.now(), mk.resumoInstagram)),
-          historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto }))
+          historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto })),
+          nivelDoRaciocinio(limpo)
         );
         anexar(id, resposta(texto2, detalhe));
         if (deveFalar(porVoz, prefs.falarRespostas)) falar(texto2);
