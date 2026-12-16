@@ -14,6 +14,9 @@ const MOEDAS: [string, string, string][] = [
   ["bitcoin", "BTC", "bitcoin"], ["ethereum", "ETH", "ethereum"], ["libra", "GBP", "libra"], ["iene", "JPY", "iene"]
 ];
 
+/** Nome em português de um código de moeda ("USD" → "dólar"); o próprio código se não for conhecido. */
+export const nomeDaMoeda = (codigo: string) => MOEDAS.find(([, c]) => c === codigo)?.[2] ?? codigo;
+
 export function moedaDaPergunta(texto: string): { codigo: string; nome: string } | null {
   const t = semAcento(texto);
   if (!/(cotac|valor|preco|quanto (esta|ta|vale|custa)|vale hoje|fechou|em reais|\bhoje\b)/.test(t) && !/^(dolar|euro|bitcoin)\b/.test(t.trim())) return null;
