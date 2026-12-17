@@ -89,6 +89,7 @@ internal object Novidades {
         Item(70, "2026-12-16", "melhoria", "A May agora é a assistente da sua loja", "A May passa a se apresentar só como assistente comercial: ela cuida das vendas, do estoque, das clientes, do catálogo e do Instagram. O assistente do dia a dia é o Marvin, o mordomo da Vetorial."),
         Item(71, "2026-12-16", "melhoria", "A May ficou só com a loja", "Tocar e controlar música, lanterna, alarme e timer, abrir apps, configurações e mapa, e os pedidos ao RoyalHub e ao Vlop Clean saíram da May e agora são com o Marvin. WhatsApp, SMS e ligação continuam, para você atender as clientes."),
         Item(72, "2026-12-16", "melhoria", "A May pensa na medida certa", "No papo ela responde rápido. Em decisões, comparações e explicações ela pensa um pouco antes. Em lógica, contas com enunciado e decisões com os números da loja ela pensa a fundo e confere as contas antes de responder."),
+        Item(73, "2026-12-17", "melhoria", "Interrompa a fala pelo toque", "A May não escuta mais enquanto fala: para interromper, toque no orbe. A voz offline baixada no celular é apagada, liberando espaço."),
     )
 
     fun rotulo(tipo: String): String = when (tipo) { "novo" -> "Novo"; "melhoria" -> "Melhorou"; "correcao" -> "Corrigido"; else -> tipo }
