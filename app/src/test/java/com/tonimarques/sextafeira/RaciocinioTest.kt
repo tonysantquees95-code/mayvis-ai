@@ -32,6 +32,26 @@ class RaciocinioTest {
         for (f in simples) assertFalse(f, Raciocinio.precisaPensar(f))
     }
 
+    /** Raciocínio sob medida: papo rápido, decisão pensa um pouco, lógica e contas pensam a fundo. */
+    @Test fun medeOTantoDeRaciocinio() {
+        val fundo = listOf(
+            "Se 5 máquinas fazem 5 peças em 5 minutos, quanto tempo 100 máquinas levam para fazer 100 peças?",
+            "Se todos os gatos são mamíferos e alguns mamíferos voam, então algum gato voa?",
+            "Qual a probabilidade de tirar dois seis jogando dois dados?",
+            "Comprei 40 peças a 25 reais e vendi 30 a 59 reais, com 12% de taxa, quanto lucrei?",
+        )
+        for (f in fundo) assertEquals(f, Raciocinio.Nivel.FUNDO, Raciocinio.nivel(f))
+        val pensar = listOf(
+            "Qual a melhor estratégia para vender mais na Black Friday?",
+            "Compare vender no Mercado Livre e vender só no meu site",
+            "Por que o céu é azul?",
+        )
+        for (f in pensar) assertEquals(f, Raciocinio.Nivel.PENSAR, Raciocinio.nivel(f))
+        for (f in listOf("bom dia", "como foram as vendas hoje", "que horas são")) assertEquals(f, Raciocinio.Nivel.RAPIDO, Raciocinio.nivel(f))
+        assertEquals("high", Raciocinio.Nivel.FUNDO.esforco)
+        assertEquals(0, Raciocinio.Nivel.RAPIDO.orcamento)
+    }
+
     /** A frase inteira é lida: dois pedidos juntos viram duas etapas. */
     @Test fun divideFrasesComVariosPedidos() {
         val e = Raciocinio.dividir("como foram as vendas hoje e quais produtos estão acabando")!!

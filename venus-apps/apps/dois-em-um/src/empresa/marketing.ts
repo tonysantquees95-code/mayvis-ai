@@ -116,7 +116,7 @@ export function lerStories(texto: string): StoryDoDia[] {
   });
 }
 
-// ---------------------------------------------------------------- respostas do Instagram (Robô)
+// ---------------------------------------------------------------- respostas do Instagram
 export interface ModeloDeResposta { id: string; atalho: string; pergunta: string; faq: boolean }
 /** Os mesmos 12 modelos do celular; "faq" = entram nas 4 perguntas frequentes do Direct. */
 export const MODELOS_DE_RESPOSTA: ModeloDeResposta[] = [
@@ -150,7 +150,7 @@ export const MAXIMO_RESPOSTA = 900;
 /** [contexto] = o texto do cadastro da loja (contextoDaEmpresa); vazio se a loja ainda não foi cadastrada. */
 export function pedidoDeResposta(e: Empresa, m: ModeloDeResposta, contexto: string): string {
   return (
-    `${contexto || `Você é a Valenial AI, atendente de ${nomeDaLoja(e)}.`}\n` +
+    `${contexto || `Você é a May (Mayvis AI), atendente de ${nomeDaLoja(e)}; apresente-se como May ao se apresentar no WhatsApp.`}\n` +
     `Escreva a resposta pronta, no tom da loja (simpática, curta, em português do Brasil), para esta pergunta de cliente no Direct do Instagram: "${m.pergunta}". ` +
     `Use só o que está nas regras acima; se faltar informação, peça para a cliente chamar no WhatsApp em vez de inventar. Até ${MAXIMO_RESPOSTA} caracteres, sem aspas, só o texto da resposta.`
   );
@@ -161,12 +161,12 @@ export const limparResposta = (t: string) => t.replace(/^["“]|["”]$/g, "").t
 // ---------------------------------------------------------------- primeiros passos
 export function primeirosPassos(e: Empresa, logado: boolean): { id: string; texto: string; feito: boolean }[] {
   return [
-    { id: "id", texto: "Entrar com o Vetorial ID (a mesma conta do celular)", feito: logado },
+    { id: "id", texto: "Entrar com o Vetorial ID", feito: logado },
     { id: "identidade", texto: "Criar a identidade da loja (logo e cores)", feito: !!(e.logo || e.cor) },
     { id: "dados", texto: "Preencher nome, loja, ramo e cidade", feito: !!(e.dono && e.loja && e.ramo && e.cidade) },
     { id: "sobre", texto: "Contar sobre a empresa em poucas linhas", feito: e.sobre.length >= 20 },
     { id: "site", texto: "Informar o site da loja", feito: !!e.site },
-    { id: "regras", texto: "Cadastrar as regras de venda (no celular: Menu → Regras de venda)", feito: e.regrasConfiguradas }
+    { id: "regras", texto: "Cadastrar as regras de venda", feito: e.regrasConfiguradas }
   ];
 }
 
@@ -230,7 +230,7 @@ export function docDeIdeias(l: IdeiaDePost[]) {
   return { itens: l.map(({ id: _id, ...resto }) => resto) };
 }
 
-/** Resumo curto do que já existe nas publicações (celular e computador), para a Valenial AI responder "como está o Instagram?". */
+/** Resumo curto do que já existe nas publicações (celular e computador), para a May responder "como está o Instagram?". */
 export function contextoDeMarketing(ideias: IdeiaDePost[], posts: PostProgramado[], stories: StoriesDoCelular | null, agora = Date.now(), resumoInstagram = ""): string {
   const vivas = ideias.filter((i) => !i.removida);
   const futuros = posts.filter((p) => p.quando > agora).sort((a, b) => a.quando - b.quando).slice(0, 8);

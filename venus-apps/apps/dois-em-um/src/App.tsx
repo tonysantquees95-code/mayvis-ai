@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { SidebarDrawer } from "./components/SidebarDrawer";
 import { useConversas } from "./sessao/ConversasProvider";
 import { ChatPanel } from "./features/chat/ChatPanel";
-import { RoboPanel } from "./features/robo/RoboPanel";
 import { ThemingPanel } from "./theming";
 import { TelaEmpresa } from "./empresa/TelaEmpresa";
+import { TelaCaixa } from "./empresa/TelaCaixa";
 import { Ajustes } from "./ajustes/Ajustes";
 import { AvisoDeConflito } from "./ajustes/Conta";
 import { InstalarIOS } from "./ios/InstalarIOS";
@@ -14,7 +14,6 @@ import { meuAparelho, useId } from "./id/IdProvider";
 import { ponteDesktop } from "./desktop/ponte";
 import { TelaLogin } from "./id/TelaLogin";
 import { TelaBloqueio, TelaValidando } from "./id/TelaBloqueio";
-import { useRobo } from "./hooks/useRobo";
 import type { Tela } from "./tipos";
 import { Apresentacao, Novidades } from "./apresentacao/Apresentacao";
 import { PesquisaDeAssinatura } from "./apresentacao/PesquisaDeAssinatura";
@@ -27,14 +26,13 @@ import { useCatalogo } from "./empresa/CatalogoProvider";
 import { usePreferencias } from "./ajustes/Preferencias";
 import { CHAVE_PAINEL, chaveDoDia, deveMostrar, montarPainel } from "./ajustes/painelDoDia";
 
-const TITULOS: Record<Tela, string> = { chat: "Chat", robo: "Valen Robô", empresa: "Minha loja", tema: "Aparência", ajustes: "Ajustes" };
+const TITULOS: Record<Tela, string> = { chat: "Chat", empresa: "Minha loja", caixa: "Caixa", tema: "Aparência", ajustes: "Ajustes" };
 
 /**
  * Uma interface só, igual ao app Android: o chat é a tela principal e o resto abre pelo menu em gaveta (sem barra fixa).
  */
 export function App() {
   const [tela, setTela] = useState<Tela>("chat");
-  const robo = useRobo();
   const { ativa } = useConversas();
   const [menuAberto, setMenuAberto] = useState(false);
   const [alvoAjuste, setAlvoAjuste] = useState<string | undefined>();
@@ -123,7 +121,7 @@ export function App() {
   };
 
   // primeira abertura: tour, o que o app usa e termos (antes mesmo do login)
-  if (apresentar) return <Apresentacao aoConcluir={() => { setNovidades([]); setApresentar(false); }} />;
+  if (apresentar) return <Apresentacao aoConcluir={(primeiraVez) => { if (primeiraVez) setNovidades([]); setApresentar(false); }} />;
 
   // Trava de segurança: sem Vetorial ID e sem selo de licença válido o aplicativo não abre.
   if (!sessao) return <TelaLogin />;
@@ -133,8 +131,9 @@ export function App() {
   return (
     <div onTouchStart={aoTocar} onTouchEnd={aoSoltar} className="casca flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
       <SidebarDrawer aberto={menuAberto} aoFechar={() => setMenuAberto(false)} aoNavegar={() => { setTela("chat"); setMenuAberto(false); }}
-        roboLigado={robo.ligado} aoIr={(t) => { setAlvoAjuste(undefined); setAlvoEmpresa(undefined); setTela(t); setMenuAberto(false); }} />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        aoIr={(t) => { setAlvoAjuste(undefined); setAlvoEmpresa(undefined); setTela(t); setMenuAberto(false); }} />
+      {tela === "caixa" && <TelaCaixa aoSair={() => setTela("chat")} aoGerenciarLojas={() => { setAlvoEmpresa("lojas"); setTela("empresa"); }} />}
+      <main className={`${tela === "caixa" ? "hidden" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         {tela !== "chat" && (
           <div className="flex shrink-0 items-center gap-2 border-b border-borda bg-painel px-2 py-2">
             <button type="button" onClick={() => setTela("chat")} aria-label="Voltar para o chat" className="flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-venus">‹ Chat</button>
@@ -148,14 +147,9 @@ export function App() {
         ) : tela === "ajustes" ? (
           <Ajustes aoAbrirTema={() => setTela("tema")} alvo={alvoAjuste} />
         ) : (
-          <>
-        <div className={`${tela === "chat" ? "flex" : "hidden"} min-w-0 flex-1`}>
-          <ChatPanel aoAbrirMenu={() => setMenuAberto(true)} />
-        </div>
-        <div className={`${tela === "robo" ? "flex" : "hidden"} min-w-0 flex-1`}>
-          <RoboPanel robo={robo} />
-        </div>
-          </>
+          <div className={`${tela === "chat" ? "flex" : "hidden"} min-w-0 flex-1`}>
+            <ChatPanel aoAbrirMenu={() => setMenuAberto(true)} />
+          </div>
         )}
       </main>
       {criandoLoja && <CriarLoja aoConcluir={() => { setCriandoLoja(false); setLojaPulada(true); }} aoIr={(secao) => { setAlvoEmpresa(secao); setTela("empresa"); }} />}

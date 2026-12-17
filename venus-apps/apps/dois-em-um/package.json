@@ -13,7 +13,7 @@
     "apk:release": "npm run build:apk && cd android && ./gradlew assembleRelease",
     "typecheck": "tsc -p tsconfig.json",
     "preview": "vite preview",
-    "test": "node --test teste/sessao.test.mjs teste/ajustes.test.mjs teste/empresa.test.mjs teste/voz.test.mjs teste/marketing.test.mjs teste/variedade.test.mjs teste/catalogo.test.mjs teste/lojaadmin.test.mjs teste/trava.test.mjs teste/novidades.test.mjs teste/personalidade.test.mjs teste/logos.test.mjs teste/peca.test.mjs teste/documentos.test.mjs teste/lojas.test.mjs teste/aovivo.test.mjs teste/painel.test.mjs teste/pesquisa-assinatura.test.mjs"
+    "test": "node --test teste/sessao.test.mjs teste/ajustes.test.mjs teste/empresa.test.mjs teste/voz.test.mjs teste/marketing.test.mjs teste/variedade.test.mjs teste/catalogo.test.mjs teste/lojaadmin.test.mjs teste/trava.test.mjs teste/novidades.test.mjs teste/personalidade.test.mjs teste/logos.test.mjs teste/peca.test.mjs teste/documentos.test.mjs teste/lojas.test.mjs teste/aovivo.test.mjs teste/painel.test.mjs teste/pesquisa-assinatura.test.mjs teste/lojaonline.test.mjs teste/caixa.test.mjs teste/raciocinio.test.mjs teste/ferramentas.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.0",
@@ -26,7 +26,7 @@
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.4.0",
     "@tailwindcss/vite": "^4.0.0",
-    "@types/react": "^19.0.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "@venus/build-config": "*",
     "@vitejs/plugin-react": "^4.3.0",

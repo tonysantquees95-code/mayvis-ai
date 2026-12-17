@@ -10,7 +10,7 @@ import org.junit.Test
 class VetorialIdTest {
     @Test
     fun temaVaiEVoltaEntreAndroidEWeb() {
-        // Respirar=0, Valenial AI=0, cor rosa
+        // Respirar=0, Mayvis AI=0, cor rosa
         val j = VetorialId.temaParaJson(0, 0, 0xE36BD0)
         assertEquals("respirar", j.getString("orbe"))
         assertEquals("venus", j.getString("icones"))
@@ -72,7 +72,7 @@ class VetorialIdTest {
 
     @Test
     fun modosLigamOQueUsam() {
-        assertEquals(true to false, Modos.efeito("orbe"))
+        assertEquals(false to false, Modos.efeito("orbe"))
         assertEquals(false to true, Modos.efeito("bolha"))
         assertEquals(false to false, Modos.efeito("silencioso"))
         assertEquals(false to false, Modos.efeito("conversacional"))

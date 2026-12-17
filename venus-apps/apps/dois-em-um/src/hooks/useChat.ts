@@ -1,9 +1,10 @@
-import { ehAdmin } from "../id/admin";
 import { useCallback } from "react";
-import { perguntarIAcomDetalhe } from "../ia/cliente";
-import { responderAoVivo } from "../ia/aoVivo";
+import { perguntarIAcomFerramentas, pesquisarPelaConta } from "../ia/cliente";
+import { responderAoVivo, cotacao, previsao, nomeDaMoeda } from "../ia/aoVivo";
+import type { Recursos } from "../ia/ferramentas";
 import { URL_API } from "@venus/nucleo";
 import { sistemaDaConversa } from "../ia/personalidade";
+import { nivelDoRaciocinio } from "../ia/raciocinio";
 import { useMarketing } from "../empresa/MarketingProvider";
 import { contextoDeMarketing } from "../empresa/marketing";
 import type { Mensagem } from "../tipos";
@@ -15,7 +16,6 @@ import { contextoDaEmpresa } from "../empresa/logica";
 import { usePreferencias } from "../ajustes/Preferencias";
 import { falar } from "../voz/useVoz";
 import { deveFalar } from "../voz/logica";
-import { ponteDesktop } from "../desktop/ponte";
 import { abrirNoApp } from "../id/Avatar";
 import { useCatalogo } from "../empresa/CatalogoProvider";
 import { useFormulariosDaLoja } from "../empresa/FormulariosDaLoja";
@@ -46,7 +46,7 @@ export function useChat() {
       marcarEnviando(id, true);
       const resposta = (texto: string, detalhe?: string): Mensagem => ({ id: novoId(), autor: "venus", texto, quando: Date.now(), ...(detalhe ? { detalhe } : {}) });
       try {
-        // comandos de conta ("status da minha conta", "sair da minha conta aqui"…) a Valenial AI resolve sozinha
+        // comandos de conta ("status da minha conta", "sair da minha conta aqui"…) a May resolve sozinha
         const local = await responderComandoDeConta(limpo, conta);
         if (local) {
           anexar(id, resposta(local.texto));
@@ -62,14 +62,7 @@ export function useChat() {
           forms.abrir(intencao, (t) => { anexar(id, resposta(t)); if (deveFalar(porVoz, prefs.falarRespostas)) falar(t); });
           return;
         }
-        // no Windows, "abrir calculadora", "aumentar volume", "bloquear a tela"… só no login do administrador
-        const pc = ehAdmin() ? await ponteDesktop()?.comando(limpo).catch(() => undefined) : undefined;
-        if (pc?.tratado) {
-          const t = pc.texto ?? "Feito.";
-          anexar(id, resposta(t));
-          if (deveFalar(porVoz, prefs.falarRespostas)) falar(t);
-          return;
-        }
+        // comandos do computador (abrir programa, volume, bloquear a tela) agora são com o Marvin
         // preço e estoque vêm direto do site (catálogo guardado, renovado se tiver mais de 2 min): rápido e sem inventar
         let produtos = cat.produtos;
         if (perguntaDeProduto(limpo)) {
@@ -90,9 +83,19 @@ export function useChat() {
           if (deveFalar(porVoz, prefs.falarRespostas)) falar(aoVivo.texto);
           return;
         }
-        const { texto: texto2, detalhe } = await perguntarIAcomDetalhe(
+        // ferramentas só de leitura (com o Vetorial ID): a May consulta loja, internet, cotação, tempo e Instagram quando precisa
+        const recursos: Recursos = {
+          produtos: () => cat.garantir(120_000),
+          pesquisar: pesquisarPelaConta,
+          cotacao: async (codigo) => (await cotacao({ codigo, nome: nomeDaMoeda(codigo) })).texto,
+          previsao: async (cidade, dia) => (await previsao({ dia, cidade }, empresa.cidade)).texto,
+          instagram: () => mk.resumoInstagram
+        };
+        const { texto: texto2, detalhe } = await perguntarIAcomFerramentas(
           sistemaDaConversa(contextoDaEmpresa(empresa), contextoDeCatalogo(produtos, limpo), contextoDeMarketing(mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, Date.now(), mk.resumoInstagram)),
-          historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto }))
+          historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto })),
+          nivelDoRaciocinio(limpo),
+          recursos
         );
         anexar(id, resposta(texto2, detalhe));
         if (deveFalar(porVoz, prefs.falarRespostas)) falar(texto2);

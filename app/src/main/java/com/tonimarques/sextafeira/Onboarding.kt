@@ -15,12 +15,12 @@ internal object Onboarding {
     fun passos(n: String): List<Passo> = listOf(
         Passo(
             "Bem-vindo à $n",
-            "Vou te mostrar em poucos passos o que ligar no celular para eu ouvir você, avisar das vendas e trabalhar com a tela apagada. " +
+            "Vou te mostrar em poucos passos o que ligar no celular para eu ouvir os seus pedidos e avisar das vendas. " +
                 "Tudo é opcional e você pode refazer este guia depois, no menu.", null,
         ),
         Passo(
             "1. Microfone",
-            "Permita o microfone para eu ouvir \"Ei ${Marca.chamada}\" e os seus pedidos. A voz de ativação roda no próprio celular.",
+            "Permita o microfone para eu ouvir os seus pedidos quando você tocar no orbe. Sem o microfone, você ainda pode escrever.",
             "Permitir microfone",
         ) { it.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 21) },
         Passo(
@@ -38,28 +38,13 @@ internal object Onboarding {
         ) { it.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE), Ferramentas.PEDIDO_CONTATOS) },
         Passo(
             "4. Bateria sem limite",
-            "Para eu continuar ouvindo com a tela apagada, tire a otimização de bateria deste app. Na tela que abrir, escolha \"Sem restrições\" ou \"Permitir\".",
+            "Para os avisos da loja chegarem na hora mesmo com o celular parado, tire a otimização de bateria deste app. Na tela que abrir, escolha \"Sem restrições\" ou \"Permitir\".",
             "Abrir bateria",
         ) {
             abrir(it, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${it.packageName}")),
                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         },
-        Passo(
-            "5. Aparecer sobre outros apps (opcional)",
-            "Só se quiser o orbe abrindo num pop-up quando me chamar de qualquer tela. Alguns bancos bloqueiam o Pix com essa permissão ligada: se o seu bloquear, desligue em Ajustes do Android › Apps › $n › Exibir sobre outros apps.",
-            "Abrir permissão",
-        ) { abrir(it, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${it.packageName}"))) },
-        Passo(
-            "6. Assistente padrão (opcional)",
-            "Em Apps padrão, escolha a $n como \"Assistente digital\" para chamá-la pelo botão de ligar ou pelo gesto do sistema.",
-            "Abrir apps padrão",
-        ) { abrir(it, Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
-        Passo(
-            "7. Sobre o ícone verde do microfone",
-            "Se você ligar a escuta contínua, o Android mostra um ponto/ícone verde de microfone na barra de status. É uma proteção do sistema e prova que só uso o microfone enquanto a escuta está ligada. " +
-                "Você liga e desliga em Menu › Ativação por voz.", null,
-        ),
-        Passo("Pronto!", "Agora é só dizer \"$n\" ou tocar no orbe. Se faltar algo, abra Menu › Guia do primeiro acesso.", null),
+        Passo("Pronto!", "Agora é só tocar no orbe para falar ou escrever. Se faltar algo, abra Menu › Guia do primeiro acesso.", null),
     )
 
     private fun abrir(a: MainActivity, vararg tentativas: Intent) {

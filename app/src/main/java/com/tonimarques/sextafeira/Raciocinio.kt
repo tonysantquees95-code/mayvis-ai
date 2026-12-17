@@ -1,15 +1,27 @@
 package com.tonimarques.sextafeira
 
 /**
- * Como a Valenial AI "pensa" antes de responder:
+ * Como a Mayvis AI "pensa" antes de responder:
  *  1. lê a frase inteira e separa pedidos juntos ("quanto vendi hoje e o que está acabando") em etapas;
- *  2. reconhece perguntas que pedem raciocínio (lógica, contas com enunciado, comparações, decisões, estratégia)
- *     e, nelas, dá ao Gemini mais tempo para raciocinar por dentro, conferir as contas e explicar a conclusão.
+ *  2. mede o quanto cada pergunta pede de raciocínio (raciocínio sob medida):
+ *     - RAPIDO: papo, comandos e perguntas diretas, sem "pensar" por dentro (resposta em ~1 s);
+ *     - PENSAR: decisões, comparações, estratégia e explicações (pensa um pouco: esforço médio);
+ *     - FUNDO: lógica, enigmas, contas com enunciado e decisões com os números da loja (pensa bastante e confere).
  */
 object Raciocinio {
 
     /** Quanto o modelo pode "pensar" (tokens internos) numa pergunta difícil. */
     const val ORCAMENTO = 2048
+
+    /** Quanto o modelo pode "pensar" numa pergunta de lógica ou de contas (nível FUNDO). */
+    const val ORCAMENTO_FUNDO = 8192
+
+    /** O tanto de raciocínio de cada pergunta: [esforco] é o da Groq (gpt-oss); [orcamento], o do Gemini. */
+    enum class Nivel(val esforco: String, val orcamento: Int) {
+        RAPIDO("low", 0),
+        PENSAR("medium", ORCAMENTO),
+        FUNDO("high", ORCAMENTO_FUNDO),
+    }
 
     val INSTRUCOES_PROFUNDAS = """
         Responda em português do Brasil e sem markdown (a resposta pode ser falada em voz alta).
@@ -22,7 +34,8 @@ object Raciocinio {
         faça as contas com eles (margem, giro, ticket médio, despesas) e cite os números que usou.
     """.trimIndent()
 
-    private val SINAIS = listOf(
+    /** Sinais de lógica, enigmas e contas com enunciado: pensam a fundo. */
+    private val SINAIS_FUNDO = listOf(
         // lógica, enigmas e dedução
         "\\bo que e o que e\\b|\\b(?:adivinha|adivinhacao|adivinhe)\\b",
         "\\b(?:charada|enigma|logica|raciocinio|deduz|deducao|pegadinha|silogismo|paradoxo|sequencia logica|qual (?:e )?o proximo numero)\\b",
@@ -32,6 +45,10 @@ object Raciocinio {
         "\\b(?:quantos|quantas|quanto tempo|em quanto tempo|quanto (?:sobra|falta|custa cada|rende|lucro))\\b.*\\d.*\\b(?:se|cada|por|levam|leva|demora|dividid)\\b",
         "\\b(?:a mais que|a menos que|mais que|menos que|o dobro|a metade|o triplo)\\b.*\\b(?:quanto|quantos|quantas|qual)\\b",
         "\\b(?:probabilidade|chance de|porcentagem de|regra de tres|media ponderada|juros compostos|equacao|resolva|calcule)\\b",
+    ).map { Regex(it) }
+
+    /** Sinais de decisão, comparação, estratégia e explicação: pensam um pouco. */
+    private val SINAIS_PENSAR = listOf(
         // decisões, comparações, estratégia
         "\\b(?:vale a pena|compensa|devo|deveria|qual (?:e )?(?:a )?melhor (?:opcao|estrategia|forma|jeito|escolha)|o que e melhor|pros e contras|vantagens e desvantagens|prós e contras)\\b",
         "\\b(?:compare|comparar|diferenca entre|analise|analisa|avalie|avalia|estrategia|planejamento|plano de|como (?:posso|devo) (?:aumentar|melhorar|crescer|vender mais|reduzir))\\b",
@@ -39,14 +56,19 @@ object Raciocinio {
     ).map { Regex(it) }
 
     /** A pergunta pede raciocínio (vale pensar mais antes de responder)? */
-    fun precisaPensar(frase: String): Boolean {
+    fun precisaPensar(frase: String): Boolean = nivel(frase) != Nivel.RAPIDO
+
+    /** Quanto esta pergunta pede de raciocínio. */
+    fun nivel(frase: String): Nivel {
         val c = ComandosLocais.normalizar(frase).replace(Regex("[^a-z0-9%$ ]"), " ").replace(Regex("\\s+"), " ").trim()
-        if (c.isBlank()) return false
-        if (SINAIS.any { it.containsMatchIn(c) }) return true
-        // enunciados longos com vários números costumam ser problemas
+        if (c.isBlank()) return Nivel.RAPIDO
+        if (SINAIS_FUNDO.any { it.containsMatchIn(c) }) return Nivel.FUNDO
+        // enunciados com vários números costumam ser problemas
         val numeros = Regex("\\d+").findAll(c).count()
         val palavras = c.split(" ").size
-        return (numeros >= 3 && palavras >= 10) || palavras >= 35
+        if (numeros >= 3 && palavras >= 10) return Nivel.FUNDO
+        if (SINAIS_PENSAR.any { it.containsMatchIn(c) } || palavras >= 35) return Nivel.PENSAR
+        return Nivel.RAPIDO
     }
 
     // ================================================================== frases com vários pedidos
@@ -63,7 +85,7 @@ object Raciocinio {
 
     /**
      * "Quanto vendi hoje e o que está acabando?" → ["Quanto vendi hoje", "o que está acabando"], quando cada parte,
-     * sozinha, é um pedido que a Valenial AI entende. Devolve null se a frase é um pedido só.
+     * sozinha, é um pedido que a Mayvis AI entende. Devolve null se a frase é um pedido só.
      */
     fun dividir(frase: String, entende: (String) -> String? = ::acaoDe): List<Pair<String, String>>? {
         val texto = frase.trim().trimEnd('?', '!', '.')

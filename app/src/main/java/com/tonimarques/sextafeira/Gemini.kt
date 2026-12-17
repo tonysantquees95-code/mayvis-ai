@@ -32,10 +32,10 @@ class Gemini(
     private var modelosReserva: List<String>? = null
     private val historico = JSONArray()
 
-    /** [chamadas]: ferramentas que a IA usou para responder (nome e argumentos), para a Valenial AI aprender. */
+    /** [chamadas]: ferramentas que a IA usou para responder (nome e argumentos), para a Mayvis AI aprender. */
     data class RespostaIA(val ok: Boolean, val texto: String, val chamadas: List<Pair<String, JSONObject>> = emptyList())
 
-    /** O que a Valenial AI entendeu de um arquivo aberto. */
+    /** O que a Mayvis AI entendeu de um arquivo aberto. */
     data class Analise(
         val tipo: String, val resumo: String, val vencimento: String?, val valorCentavos: Int?, val linhaDigitavel: String?,
     )
@@ -44,12 +44,25 @@ class Gemini(
     @Volatile
     private var profundo = false
 
+    /** true numa pergunta de lógica ou de contas: pensa ainda mais (Groq no esforço alto, Gemini com orçamento maior). */
+    @Volatile
+    private var fundo = false
+
+    /** O nível de raciocínio da pergunta atual. */
+    private val nivel: Raciocinio.Nivel
+        get() = when {
+            fundo -> Raciocinio.Nivel.FUNDO
+            profundo -> Raciocinio.Nivel.PENSAR
+            else -> Raciocinio.Nivel.RAPIDO
+        }
+
     /** Recebe o texto que já chegou enquanto a IA ainda escreve (só nas IAs que respondem em fluxo, como a Groq). */
     @Volatile
     private var aoTextoAtual: ((String) -> Unit)? = null
 
-    fun enviar(pedido: String, pensarMais: Boolean = false, aoTexto: ((String) -> Unit)? = null): RespostaIA {
-        profundo = pensarMais
+    fun enviar(pedido: String, pensarMais: Boolean = false, aoTexto: ((String) -> Unit)? = null, aFundo: Boolean = false): RespostaIA {
+        profundo = pensarMais || aFundo
+        fundo = aFundo
         aoTextoAtual = aoTexto
         val inicio = historico.length()
         val usadas = mutableListOf<Pair<String, JSONObject>>()
@@ -255,7 +268,7 @@ class Gemini(
             )
         // O ajuste de raciocínio: pergunta difícil = mais "tempo de pensar"; pergunta comum = sem pensar por dentro
         // (é o que mais atrasa os modelos Flash novos). Modelo que recusar o ajuste (erro 400) recebe sem ele.
-        val ajuste = JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", if (profundo) Raciocinio.ORCAMENTO else 0))
+        val ajuste = JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", nivel.orcamento))
         val comAjuste = JSONObject(corpo.toString()).put("generationConfig", ajuste).toString().toByteArray(Charsets.UTF_8)
         val semAjuste = corpo.toString().toByteArray(Charsets.UTF_8)
         var ultimaResposta: Pair<Int, JSONObject>? = null
@@ -266,7 +279,7 @@ class Gemini(
         var groqTentou = false
         if (SegundaIA.principal()) {
             groqTentou = true
-            SegundaIA.responder(corpo, if (profundo) 60_000 else 25_000, esforco = if (profundo) "medium" else "low", aoTexto = aoTextoAtual)?.let { return 200 to it }
+            SegundaIA.responder(corpo, if (profundo) 60_000 else 25_000, esforco = nivel.esforco, aoTexto = aoTextoAtual)?.let { return 200 to it }
         }
 
         // Passou para a reserva há mais de 10 minutos: tenta de novo o modelo principal.
@@ -312,7 +325,7 @@ class Gemini(
             }
         }
         // 3) Nenhum Gemini respondeu: a IA reserva (Groq ou Grok), se estiver configurada.
-        if (!groqTentou) SegundaIA.responder(corpo, if (profundo) 60_000 else 30_000)?.let { return 200 to it }
+        if (!groqTentou) SegundaIA.responder(corpo, if (profundo) 60_000 else 30_000, esforco = nivel.esforco)?.let { return 200 to it }
         return ultimaResposta ?: throw (ultimoErro ?: IOException("sem conexão"))
     }
 
@@ -374,7 +387,7 @@ class Gemini(
 
         /**
          * O modelo está indisponível ou sobrecarregado? 429 (cota), 500/502/503/504, ou mensagem do Google
-         * com "overloaded", "UNAVAILABLE", "RESOURCE_EXHAUSTED" ou "503". Aí a Valenial AI troca para um modelo Flash.
+         * com "overloaded", "UNAVAILABLE", "RESOURCE_EXHAUSTED" ou "503". Aí a Mayvis AI troca para um modelo Flash.
          */
         fun sobrecarregado(codigo: Int, resposta: JSONObject?): Boolean {
             if (codigo == 429 || codigo == 500 || codigo == 502 || codigo == 503 || codigo == 504) return true
@@ -715,8 +728,8 @@ class Gemini(
             if (docs.isEmpty()) return null
             if (chave.isBlank() && docs.any { it.bytes != null }) return null
             val antes = if (conversa.isEmpty()) "" else "Conversa até aqui sobre os arquivos:\n" +
-                conversa.takeLast(4).joinToString("\n") { "Usuário: ${it.first}\nValenial AI: ${it.second}" } + "\n\n"
-            val pedido = antes + "Você é a Valenial AI, assistente pessoal e da loja do ${Perfil.dono}. Responda em português do Brasil, direto e sem markdown. " +
+                conversa.takeLast(4).joinToString("\n") { "Usuário: ${it.first}\nMayvis AI: ${it.second}" } + "\n\n"
+            val pedido = antes + "Você é a Mayvis AI, assistente comercial da loja do ${Perfil.dono}. Responda em português do Brasil, direto e sem markdown. " +
                 "Entenda sozinha o que é cada arquivo (foto de produto, nota fiscal, boleto, print, documento, planilha, áudio...). " +
                 "Use o conteúdo dos arquivos e, quando a pergunta pedir, também o seu conhecimento geral; diga quando algo não está nos arquivos. " +
                 (if (docs.size > 1) "Quando ajudar, diga de qual arquivo veio cada informação. " else "") +
@@ -736,7 +749,7 @@ class Gemini(
         fun perguntarDocumento(chave: String, modelo: String, doc: Arquivos.Documento, pergunta: String, conversa: List<Pair<String, String>>): String? {
             if (chave.isBlank()) return null
             val antes = if (conversa.isEmpty()) "" else "Conversa até aqui sobre o arquivo:\n" +
-                conversa.takeLast(4).joinToString("\n") { "Usuário: ${it.first}\nValenial AI: ${it.second}" } + "\n\n"
+                conversa.takeLast(4).joinToString("\n") { "Usuário: ${it.first}\nMayvis AI: ${it.second}" } + "\n\n"
             val pedido = antes + "Responda em português do Brasil, de forma curta e direta, usando só o conteúdo do arquivo. " +
                 "Se a resposta não estiver no arquivo, diga isso. Sem markdown. Pergunta: $pergunta"
             val corpo = JSONObject()
@@ -786,7 +799,7 @@ class Gemini(
         }
 
         /** Junta os textos da primeira resposta do Gemini e limpa sobras de formatação. */
-        /** O histórico no formato do Gemini: alterna usuário e Valenial AI, começa pelo usuário e termina na Valenial AI. */
+        /** O histórico no formato do Gemini: alterna usuário e Mayvis AI, começa pelo usuário e termina na Mayvis AI. */
         fun montarHistorico(mensagens: List<Pair<Boolean, String>>, maximo: Int = 40): List<JSONObject> {
             val limpas = mensagens.filter { it.second.isNotBlank() && !it.second.startsWith("Fontes: ") }.takeLast(maximo)
             val juntas = mutableListOf<Pair<Boolean, String>>()
@@ -836,7 +849,7 @@ class Gemini(
         /** Título curto e resumo de uma conversa encerrada (para achar depois). */
         fun resumirConversa(chave: String, modelo: String, transcricao: String): Pair<String, String>? {
             if (chave.isBlank()) return null
-            val pedido = "Esta é uma conversa entre um usuário e a assistente Valenial AI. Responda só com JSON: " +
+            val pedido = "Esta é uma conversa entre um usuário e a assistente Mayvis AI. Responda só com JSON: " +
                 "{\"titulo\": \"assunto principal em até 6 palavras\", \"resumo\": \"2 ou 3 frases com o que foi falado, decidido ou ficou pendente, " +
                 "incluindo números, nomes e produtos citados\"}.\n\n" + transcricao.takeLast(12000)
             val corpo = JSONObject()

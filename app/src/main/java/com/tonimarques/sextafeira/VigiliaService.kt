@@ -39,7 +39,8 @@ class VigiliaService : Service() {
 
     private var travaDeTela: android.os.PowerManager.WakeLock? = null
 
-    private fun escutaLigada() = prefs.getBoolean(PREF_FUNDO, false)
+    /** A chamada por voz saiu da Mayvis AI (só o Marvin tem "Ei Marvin"); o serviço fica só para o gesto. */
+    private fun escutaLigada() = false
     private fun telaApagadaLigada() = prefs.getBoolean(PREF_TELA_APAGADA, false)
 
     /**
@@ -67,7 +68,8 @@ class VigiliaService : Service() {
         }
         travaDeTela = null
     }
-    private fun gestoLigado() = prefs.getBoolean(PREF_GESTO, false)
+    /** O gesto de torcer o pulso também saiu (2026-12-15): o Marvin é o assistente principal. */
+    private fun gestoLigado() = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -261,6 +263,7 @@ class VigiliaService : Service() {
             intent.action = MainActivity.ACAO_PEDIDO
             intent.putExtra(MainActivity.EXTRA_PEDIDO, resto)
         }
+        ChaveInterna.carimbar(this, intent)
         try {
             startActivity(intent)
         } catch (e: Exception) {

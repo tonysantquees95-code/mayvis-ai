@@ -57,7 +57,7 @@ internal fun MainActivity.cadastroGuiado(etapaInicial: Int = 0) {
                 f.paragrafo("• Respondo as clientes no WhatsApp com o robô, com os preços, o frete e as regras da sua loja.\n" +
                     "• Cuido do estoque, das vendas e do catálogo (com site ou sem site).\n" +
                     "• Monto posts, stories e catálogo em PDF com as fotos dos produtos.\n" +
-                    "• No Android sou assistente pessoal e comercial: controlo o celular e posso ser a sua assistente principal (no iPhone, pelo navegador, só atendo como assistente comercial).", 14.5f)
+                    "• Sou a assistente comercial da sua loja: no Android, no computador e no iPhone, pelo navegador.", 14.5f)
                 f.fecharCartao()
                 f.cartao("Sem chaves de IA")
                 f.paragrafo("Toda a minha inteligência (conversa, PDF, áudio, fotos e imagens) vem do servidor da $n. Você não cria chave de IA nenhuma: só configura a loja e, se quiser o Instagram, a conexão com a Meta (o passo a passo está mais adiante).", 14f)
