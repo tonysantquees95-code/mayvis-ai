@@ -1,4 +1,4 @@
-// Respostas "ao vivo" da Vênus web, como no celular: cotação (AwesomeAPI), previsão (Open-Meteo)
+// Respostas "ao vivo" da May web, como no celular: cotação (AwesomeAPI), previsão (Open-Meteo)
 // e pesquisa na internet (rota /chat do servidor: Tavily + Gemini com busca do Google).
 // Sem imports relativos para poder ser testado direto pelo node.
 
@@ -13,6 +13,9 @@ const MOEDAS: [string, string, string][] = [
   ["peso argentino", "ARS", "peso argentino"], ["dolar", "USD", "dólar"], ["euro", "EUR", "euro"],
   ["bitcoin", "BTC", "bitcoin"], ["ethereum", "ETH", "ethereum"], ["libra", "GBP", "libra"], ["iene", "JPY", "iene"]
 ];
+
+/** Nome em português de um código de moeda ("USD" → "dólar"); o próprio código se não for conhecido. */
+export const nomeDaMoeda = (codigo: string) => MOEDAS.find(([, c]) => c === codigo)?.[2] ?? codigo;
 
 export function moedaDaPergunta(texto: string): { codigo: string; nome: string } | null {
   const t = semAcento(texto);

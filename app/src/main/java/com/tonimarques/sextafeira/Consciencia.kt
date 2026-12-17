@@ -3,7 +3,7 @@ package com.tonimarques.sextafeira
 import android.content.Context
 
 /**
- * O autoconhecimento da Vênus: o que ela é, com que IAs pensa, que ferramentas tem, o que está ligado,
+ * O autoconhecimento da Mayvis AI: o que ela é, com que IAs pensa, que ferramentas tem, o que está ligado,
  * o que já aprendeu e as lições que tirou dos próprios erros.
  *  - [retrato]: um resumo curto que vai nas instruções de toda conversa (guardado por 5 minutos);
  *  - [relatorio]: o quadro completo, devolvido pela ferramenta sobre_mim quando ela precisa explicar a si mesma.
@@ -79,7 +79,7 @@ object Consciencia {
         if (StoriesDoDia.ligado(ctx)) "stories automáticos ligados" else null,
         if (Estudo.ligado(ctx)) null else "estudo diário desligado",
         try {
-            Atualizador(ctx).versaoDoRobo()?.let { "Vênus Robô 1.$it instalado" }
+            Atualizador(ctx).versaoDoRobo()?.let { "Mayvis Robô 1.$it instalado" }
         } catch (e: Exception) {
             null
         },
@@ -102,13 +102,13 @@ object Consciencia {
         val licoes = memoria.itensDoTipo(TIPO_LICAO, 12).joinToString("\n") { "- ${it.texto}" }
         val ultimaReserva = if (SegundaIA.ultimaVez > 0) Diario.hora(SegundaIA.ultimaVez) else "ainda não usada nesta sessão"
         return listOf(
-            "IDENTIDADE: ${Marca.nome} ${versao(ctx)}, assistente pessoal e comercial do ${Perfil.dono}, app Android próprio. Também existem " +
-                (if (Perfil.primeiraLoja) "a Vênus da Loja (atende no site desejo-de-intimidade.tonysantquees95.workers.dev) e " else "") + "o Vênus Robô (responde o WhatsApp Business pelas notificações).",
+            "IDENTIDADE: ${Marca.nome} ${versao(ctx)}, assistente comercial do ${Perfil.dono}, app Android próprio. Também existem " +
+                (if (Perfil.primeiraLoja) "a Mayvis AI da Loja (atende no site desejo-de-intimidade.tonysantquees95.workers.dev) e " else "") + "o Mayvis Robô (responde o WhatsApp Business pelas notificações).",
             "CÉREBRO (ordem): ${cerebro(ctx).joinToString(" → ")}. IA reserva usada pela última vez: $ultimaReserva. Voz: ${VozNeural.resumo(ctx)}",
             "ESTADO: ${estadoCurto(ctx)}.",
             "MEMÓRIA: $contagem. $estudo.",
             "FERRAMENTAS DE AÇÃO:\n$ferramentasTexto",
-            "COMANDOS RÁPIDOS (sem IA): lembretes e alarmes, contas e finanças, loja (pedidos, estoque, lucro, cadastrar produto, nota de compra), " +
+            "COMANDOS RÁPIDOS (sem IA): lembretes, contas e finanças, loja (pedidos, estoque, lucro, cadastrar produto, nota de compra), " +
                 "Instagram (posts programados, stories da manhã e da tarde, enquete), ideias de post, estudo (\"estuda agora\", \"mostra o que você aprendeu\"), " +
                 "anexos de fotos e arquivos, pesquisa de produto pela foto, atualização do app e do robô.",
             "LIMITES: Groq grátis ~1.000 pedidos e 200 mil tokens por dia por modelo; Cloudflare 10 mil neurons por dia; Gemini grátis ~20 pedidos por dia " +

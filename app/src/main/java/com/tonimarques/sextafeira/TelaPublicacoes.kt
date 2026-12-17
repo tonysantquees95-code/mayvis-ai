@@ -133,7 +133,7 @@ internal fun MainActivity.programarPost(args: Map<String, Any>) {
         legenda.hint = if (i == 1) "Texto que vai escrito no story (curto)" else "Legenda do post, com hashtags"
     }
     f.adicionar(escolhaTipo, 2)
-    val dicaTipo = f.aviso("No story, a Vênus monta a arte em tela cheia com a foto inteira, o texto e o endereço do produto.")
+    val dicaTipo = f.aviso("No story, a Mayvis AI monta a arte em tela cheia com a foto inteira, o texto e o endereço do produto.")
     f.adicionar(dicaTipo, 8)
 
     // --- foto
@@ -160,7 +160,7 @@ internal fun MainActivity.programarPost(args: Map<String, Any>) {
     f.cartao("Quando")
     lateinit var horario: TextView
     fun mostrarHorario() {
-        horario.text = "🗓  " + Lembretes.quandoFalado(quando).replaceFirstChar { it.uppercase() }
+        horario.text = Lembretes.quandoFalado(quando).replaceFirstChar { it.uppercase() }
     }
     horario = f.botao("") {
         val c = java.util.Calendar.getInstance().apply { timeInMillis = quando }
@@ -393,6 +393,7 @@ internal fun MainActivity.previaDoStory() {
 
 /** Do aviso do story da tarde: copia a pergunta da enquete e abre o Instagram com a imagem. */
 internal fun MainActivity.abrirStoryComEnquete(arquivo: String, pergunta: String) {
+    if (!ChaveInterna.nomeSimples(arquivo)) return
     val f = java.io.File(FotoProvider.pasta(this), arquivo)
     if (!f.exists()) return responder("A imagem desse story não está mais aqui (passou mais de um dia). Diga: prepara o story com enquete.")
     if (pergunta.isNotBlank()) {
@@ -617,7 +618,7 @@ internal fun MainActivity.tirarIdeiaProgramada(ideia: IdeiasDePost.Ideia) {
 }
 
 /**
- * Página das ideias de post que a Vênus criou: cada uma com Programar post, Programar story e Gerar outra;
+ * Página das ideias de post que a Mayvis AI criou: cada uma com Programar post, Programar story e Gerar outra;
  * em cima, Programar todas e Selecionar (para programar só algumas em lote).
  */
 internal fun MainActivity.mostrarIdeiasDePost(selecionando: Boolean = false) {

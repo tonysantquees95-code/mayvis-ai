@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
-    <!-- Escuta de "Ei Vênus" com o app fechado -->
+    <!-- Escuta de "Ei Valen" com o app fechado -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -26,7 +26,7 @@
 
     <!-- Necessário a partir do Android 11 para ver os apps instalados, a voz e a fala -->
     <queries>
-        <!-- para saber se o Vênus Robô está instalado e em qual versão (atualização pela Vênus) -->
+        <!-- para saber se o Mayvis Robô está instalado e em qual versão (atualização pela Mayvis AI) -->
         <package android:name="com.tonimarques.venusrobo" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -43,7 +43,7 @@
         </intent>
     </queries>
 
-    <!-- Só apps assinados com a mesma chave (o Vênus Robô) leem as regras de venda -->
+    <!-- Só apps assinados com a mesma chave (o Mayvis Robô) leem as regras de venda -->
     <permission
         android:name="com.tonimarques.sextafeira.permission.LER_REGRAS"
         android:protectionLevel="signature" />
@@ -60,7 +60,7 @@
         android:supportsRtl="true"
         android:theme="@style/Tema">
 
-        <!-- Trava de segurança: Vetorial ID + licença antes de abrir a Vênus -->
+        <!-- Trava de segurança: Vetorial ID + licença antes de abrir a Mayvis AI -->
         <activity
             android:name=".TravaActivity"
             android:exported="false"
@@ -105,7 +105,7 @@
                 <data android:mimeType="application/msword" />
                 <data android:mimeType="application/vnd.ms-excel" />
             </intent-filter>
-            <!-- "Abrir com Vênus" -->
+            <!-- "Abrir com Mayvis AI" -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -132,27 +132,22 @@
             </intent-filter>
         </activity>
 
-        <!-- O pop-up do orbe, na parte de baixo da tela -->
+        <!-- O pop-up do orbe, na parte de baixo da tela. Sem ASSIST: o assistente principal do celular agora é o Marvin. -->
         <activity
             android:name=".PopupActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity="com.tonimarques.sextafeira.popup"
-            android:theme="@style/Tema.Popup">
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Tema.Popup" />
 
         <!-- Baixa o recorte de fotos do Google junto com o app -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="subject_segment" />
 
-        <!-- As regras de venda para o Vênus Robô (somente leitura, mesma assinatura) -->
-        <!-- Vênus Robô (agora parte da Vênus): tela, respostas prontas do Instagram e o ouvido das notificações -->
+        <!-- As regras de venda para o Mayvis Robô (somente leitura, mesma assinatura) -->
+        <!-- Mayvis Robô (agora parte da Mayvis AI): tela, respostas prontas do Instagram e o ouvido das notificações -->
         <!-- singleTask + venus-tap://resultado: o app da InfinitePay devolve o resultado do cartão por aproximação (InfiniteTap) para o Caixa já aberto. Só vale se o order_id for o da venda em andamento. -->
         <activity android:name=".CaixaActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
@@ -167,7 +162,7 @@
         <service
             android:name=".robo.OuvinteRobo"
             android:exported="true"
-            android:label="Vênus (Robô de atendimento)"
+            android:label="Mayvis AI (Robô de atendimento)"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -209,7 +204,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Estudo diário da Vênus (memória vetorial) -->
+        <!-- Estudo diário da Mayvis AI (memória vetorial) -->
         <service
             android:name=".EstudoDiario"
             android:exported="false"
@@ -276,34 +271,6 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Assistente padrão do celular (segurar o botão de início) -->
-        <service
-            android:name=".VenusAssistenteService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
-            <meta-data
-                android:name="android.voice_interaction"
-                android:resource="@xml/assistente" />
-            <intent-filter>
-                <action android:name="android.service.voice.VoiceInteractionService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".VenusSessaoService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION" />
-
-        <service
-            android:name=".VenusReconhecimentoService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.speech.RecognitionService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <meta-data
-                android:name="android.speech"
-                android:resource="@xml/reconhecimento" />
-        </service>
+        <!-- A Mayvis AI deixou de ser assistente padrão do celular (2026-12-15): o assistente principal é o Marvin. -->
     </application>
 </manifest>

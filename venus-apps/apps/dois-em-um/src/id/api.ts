@@ -1,6 +1,6 @@
 import { URL_API } from "@venus/nucleo";
 
-/** Cliente do Vetorial ID (servidor da Vênus). Sem segredos: só o token da sessão do próprio usuário. */
+/** Cliente do Vetorial ID (servidor da May). Sem segredos: só o token da sessão do próprio usuário. */
 /** Senha de 6 números e pergunta secreta do cadastro (cada uma digitada duas vezes). */
 export type DadosDeRecuperacao = { pin: string; pinConfirma: string; pergunta: string; resposta: string; respostaConfirma: string };
 
@@ -113,7 +113,7 @@ export function criarApi(base: string = URL_API, f: typeof fetch = (...a) => fet
     recuperarPedir: (email: string, canal: "email" | "sms") => chamar<{ ok: boolean; mensagem: string }>("POST", "/id/recuperar/pedir", { email, canal }),
     recuperarConfirmar: (email: string, codigo: string, novaSenha: string) => chamar<{ ok: boolean }>("POST", "/id/recuperar/confirmar", { email, codigo, novaSenha }),
     salvarTelefone: (t: string, telefone: string) => chamar<{ ok: boolean }>("PUT", "/id/telefone", { telefone }, t),
-    ping: (t: string) => chamar<{ ok: boolean; perfil: number; selo?: string; licenca: { acesso: boolean; renovar: boolean } }>("POST", "/id/ping", {}, t),
+    ping: (t: string) => chamar<{ ok: boolean; perfil: number; admin?: boolean; selo?: string; licenca: { acesso: boolean; renovar: boolean } }>("POST", "/id/ping", {}, t),
     conta: (t: string) => chamar<{ usuario: Perfil; licenca: Licenca; sessao: string; dispositivo: string }>("GET", "/id/conta", undefined, t),
     salvarPerfil: (t: string, p: { nome?: string; foto?: string }) => chamar<{ usuario: Perfil }>("PUT", "/id/perfil", p, t),
     tokenDeApp: (t: string, app: string) => chamar<{ app: string; token: string }>("POST", "/id/app-token", { app }, t),
@@ -134,6 +134,10 @@ export function criarApi(base: string = URL_API, f: typeof fetch = (...a) => fet
     itensDaVitrine: (t: string) => chamar<{ url: string; produtos: ItemVitrine[] }>("GET", "/loja/vitrine/itens", undefined, t),
     salvarItens: (t: string, produtos: Partial<ItemVitrine>[]) => chamar<{ ok: boolean; itens: number; url: string }>("PUT", "/loja/vitrine/itens", { produtos }, t),
     fotoDaVitrine: (t: string, sku: string, dados: string) => chamar<{ ok: boolean; url: string }>("PUT", "/loja/vitrine/foto", { sku, dados }, t),
+    /** Rotas da loja aberta (canais, auditoria, links curtos e posts): vão com o x-loja, como no celular. */
+    daLoja: <T>(t: string, metodo: "GET" | "POST" | "PUT" | "DELETE", caminho: string, corpo?: unknown) => chamar<T>(metodo, caminho, corpo, t),
+    /** O site que a pessoa criou em /criar/ antes de baixar (se existir): a May aproveita o nome e o endereço. */
+    siteCriado: (t: string) => chamar<{ projeto: { nome?: string } | null; publicado: boolean; link: string | null }>("GET", "/criador/projeto", undefined, t),
     lerSync: (t: string, desde: number) => chamar<{ agora: number; docs: DocSync[] }>("GET", `/id/sync?desde=${desde}`, undefined, t),
     gravarSync: (t: string, chave: string, valor: unknown, versao: number) =>
       chamar<{ versao: number; atualizado: number }>("PUT", `/id/sync/${chave}`, { valor, versao }, t)

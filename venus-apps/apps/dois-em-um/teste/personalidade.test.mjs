@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { PERSONALIDADE, sistemaDaConversa } from "../src/ia/personalidade.ts";
 
 test("personalidade: sempre na frente, mesmo sem cadastro da loja", () => {
-  assert.equal(sistemaDaConversa(), PERSONALIDADE);
-  assert.equal(sistemaDaConversa("", undefined), PERSONALIDADE);
+  // a Mayvis é só assistente comercial (o assistente do dia a dia é o Marvin)
+  const comercial = PERSONALIDADE;
+  assert.match(PERSONALIDADE, /assistente comercial/);
+  assert.doesNotMatch(PERSONALIDADE, /pessoal/);
+  assert.equal(sistemaDaConversa(), comercial);
+  assert.equal(sistemaDaConversa("", undefined), comercial);
   const s = sistemaDaConversa("Loja: X", "Catálogo: Y");
-  assert.ok(s.startsWith(PERSONALIDADE));
+  assert.ok(s.startsWith(comercial));
   assert.ok(s.endsWith("Catálogo: Y"));
 });
 

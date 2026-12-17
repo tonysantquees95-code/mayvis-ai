@@ -8,8 +8,8 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * A conta da loja no servidor da Vênus: canais de venda, catálogo central, marketing, painel e assinatura.
- * O token da loja fica só neste celular (SharedPreferences) e é enviado apenas ao servidor da Vênus.
+ * A conta da loja no servidor da Mayvis AI: canais de venda, catálogo central, marketing, painel e assinatura.
+ * O token da loja fica só neste celular (fora do backup do Google) e é enviado apenas ao servidor da Mayvis AI.
  */
 object Nuvem {
     private const val PREFS = "config"
@@ -24,8 +24,20 @@ object Nuvem {
     class ErroNuvem(mensagem: String) : Exception(mensagem)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Tokens moram em "segredos", fora do backup do Google (ver res/xml/backup.xml); o valor antigo em "config" migra na primeira leitura. */
+    private fun segredos(ctx: Context) = ctx.getSharedPreferences("segredos", Context.MODE_PRIVATE)
+
     /** Token antigo da loja (vl_…), anterior ao Vetorial ID. */
-    fun tokenDaLoja(ctx: Context): String = prefs(ctx).getString(PREF_TOKEN, "").orEmpty()
+    fun tokenDaLoja(ctx: Context): String {
+        segredos(ctx).getString(PREF_TOKEN, null)?.let { return it }
+        val antigo = prefs(ctx).getString(PREF_TOKEN, "").orEmpty()
+        if (antigo.isNotBlank()) {
+            segredos(ctx).edit().putString(PREF_TOKEN, antigo).apply()
+            prefs(ctx).edit().remove(PREF_TOKEN).apply()
+        }
+        return antigo
+    }
 
     /** Com o Vetorial ID ligado, o login (JWT) vale para tudo; senão, o token da loja. */
     fun token(ctx: Context): String = VetorialId.token(ctx).ifBlank { tokenDaLoja(ctx) }
@@ -49,7 +61,8 @@ object Nuvem {
         val corpo = JSONObject().put("nome", Perfil.loja).put("dispositivo", dispositivo(ctx))
         val r = enviar(ctx, "POST", "/loja/registrar", corpo, comToken = false)
         if (!r.ok) throw ErroNuvem(r.erro())
-        prefs(ctx).edit().putString(PREF_TOKEN, r.json.optString("token")).putString(PREF_SLUG, r.json.optString("slug")).apply()
+        segredos(ctx).edit().putString(PREF_TOKEN, r.json.optString("token")).apply()
+        prefs(ctx).edit().remove(PREF_TOKEN).putString(PREF_SLUG, r.json.optString("slug")).apply()
     }
 
     fun pedir(ctx: Context, metodo: String, caminho: String, corpo: JSONObject? = null): Resposta {
@@ -62,7 +75,7 @@ object Nuvem {
         enviar(ctx, metodo, caminho, corpo, comToken = token != null, tokenFixo = token)
 
     private fun enviar(ctx: Context, metodo: String, caminho: String, corpo: JSONObject?, comToken: Boolean, tokenFixo: String? = null): Resposta {
-        if (!Servidor.configurado()) throw ErroNuvem("O servidor da Vênus ainda não está configurado.")
+        if (!Servidor.configurado()) throw ErroNuvem("O servidor da Mayvis AI ainda não está configurado.")
         val c = URL(Servidor.ENDERECO + caminho).openConnection() as HttpURLConnection
         try {
             c.requestMethod = metodo
@@ -80,13 +93,14 @@ object Nuvem {
             val codigo = c.responseCode
             val texto = (if (codigo in 200..299) c.inputStream else c.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val json = try { JSONObject(texto) } catch (e: Exception) { JSONObject() }
+            if (VetorialId.respostaDeApkEncerrado(json.optString("codigo"), json.optString("motivo"))) VetorialId.encerrarApk(ctx)
             // sessão encerrada em outro aparelho: sai do login e avisa na próxima tela
             if (comToken && tokenFixo == null && codigo == 401 && VetorialId.sessaoPerdida(codigo, json.optString("codigo")) && VetorialId.logado(ctx)) VetorialId.limpar(ctx, "Esta sessão foi encerrada em outro aparelho. Entre de novo.")
             return Resposta(codigo, json)
         } catch (e: ErroNuvem) {
             throw e
         } catch (e: Exception) {
-            throw ErroNuvem("Sem conexão com o servidor da Vênus. Tente de novo em instantes.")
+            throw ErroNuvem("Sem conexão com o servidor da Mayvis AI. Tente de novo em instantes.")
         } finally {
             c.disconnect()
         }

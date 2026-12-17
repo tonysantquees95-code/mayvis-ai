@@ -1,6 +1,6 @@
 # Vênus (monorepo)
 
-Assistente pessoal e comercial, **Vênus Robô** e servidor. Nada de loja ou site neste repositório.
+Assistente comercial, **Vênus Robô** e servidor. Nada de loja ou site neste repositório.
 
 ```
 apps/assistente   Vênus (web, PWA e APK)

@@ -5,7 +5,7 @@ import android.os.Build
 import org.json.JSONObject
 
 /**
- * Vetorial ID no Android: login único (e-mail e senha) que vale na Vênus, no Windows, no iPhone, no Vindex e no Vortex.
+ * Vetorial ID no Android: login único (e-mail e senha) que vale na Mayvis AI, no Windows, no iPhone, no Vindex e no Vortex.
  * Até 3 aparelhos vinculados e 2 usando ao mesmo tempo; o app dá um batimento (ping) a cada minuto.
  */
 object VetorialId {
@@ -26,6 +26,9 @@ object VetorialId {
     const val PREF_SELO = "vid_selo"
     const val PREF_VISTO = "vid_visto"
     const val PREF_USUARIO_ID = "vid_usuario_id"
+    /** O servidor avisou que este app Android não é mais usado por esta conta (só o administrador usa). Não sai no [limpar]. */
+    const val PREF_APK_ENCERRADO = "apk_encerrado"
+    const val ENDERECO_DA_WEB = Servidor.ENDERECO + "/app/"
 
     val MODOS = listOf("conversacional", "orbe", "bolha", "silencioso")
     val ROTULOS_MODO = mapOf(
@@ -34,7 +37,30 @@ object VetorialId {
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    fun token(ctx: Context): String = prefs(ctx).getString(PREF_TOKEN, "").orEmpty()
+
+    /**
+     * Tokens de acesso moram em "segredos", arquivo fora do backup do Google e da transferência
+     * entre aparelhos (ver res/xml/backup.xml). Antes ficavam em "config", que vai no backup:
+     * na primeira leitura o valor antigo é migrado e apagado de lá, sem deslogar ninguém.
+     */
+    private fun segredos(ctx: Context) = ctx.getSharedPreferences("segredos", Context.MODE_PRIVATE)
+
+    private fun segredo(ctx: Context, nome: String): String {
+        segredos(ctx).getString(nome, null)?.let { return it }
+        val antigo = prefs(ctx).getString(nome, "").orEmpty()
+        if (antigo.isNotBlank()) {
+            segredos(ctx).edit().putString(nome, antigo).apply()
+            prefs(ctx).edit().remove(nome).apply()
+        }
+        return antigo
+    }
+
+    private fun guardarSegredo(ctx: Context, nome: String, valor: String) {
+        segredos(ctx).edit().putString(nome, valor).apply()
+        prefs(ctx).edit().remove(nome).apply()
+    }
+
+    fun token(ctx: Context): String = segredo(ctx, PREF_TOKEN)
     fun nomeDaConta(ctx: Context): String = prefs(ctx).getString(PREF_NOME_CONTA, "").orEmpty()
     fun foto(ctx: Context): String = prefs(ctx).getString(PREF_FOTO, "").orEmpty()
     fun assinatura(ctx: Context): String = prefs(ctx).getString(PREF_ASSINATURA, "").orEmpty()
@@ -66,8 +92,13 @@ object VetorialId {
     }
 
     fun logado(ctx: Context) = token(ctx).isNotBlank()
+    fun apkEncerrado(ctx: Context): Boolean = prefs(ctx).getBoolean(PREF_APK_ENCERRADO, false)
+    /** Sai da conta e guarda o aviso: daqui em diante o app só mostra o caminho para a web. */
+    fun encerrarApk(ctx: Context) { limpar(ctx); prefs(ctx).edit().putBoolean(PREF_APK_ENCERRADO, true).apply() }
+    fun liberarEntrada(ctx: Context) { prefs(ctx).edit().remove(PREF_APK_ENCERRADO).apply() }
+    fun respostaDeApkEncerrado(codigo: String, motivo: String) = codigo == "apk_encerrado" || motivo == "apk_encerrado"
     fun email(ctx: Context): String = prefs(ctx).getString(PREF_EMAIL, "").orEmpty()
-    fun sessao(ctx: Context): String = prefs(ctx).getString(PREF_SESSAO, "").orEmpty()
+    fun sessao(ctx: Context): String = segredo(ctx, PREF_SESSAO)
     fun modo(ctx: Context): String = prefs(ctx).getString(PREF_MODO, "conversacional").orEmpty().let { if (it in MODOS) it else "conversacional" }
 
     /** Aviso pendente (ex.: sessão encerrada em outro aparelho); lido uma vez. */
@@ -78,12 +109,15 @@ object VetorialId {
     }
 
     fun limpar(ctx: Context, aviso: String = "") {
+        segredos(ctx).edit().remove(PREF_TOKEN).remove(PREF_SESSAO).remove(PREF_SELO).apply()
         prefs(ctx).edit().remove(PREF_TOKEN).remove(PREF_SESSAO).remove(PREF_EMAIL).remove(PREF_NOME_CONTA).remove(PREF_FOTO).remove(PREF_PERFIL_V).remove(PREF_ASSINATURA).remove(PREF_ADMIN).remove(PREF_SELO).remove(PREF_USUARIO_ID).remove(PREF_VERSOES).remove(PREF_ENVIADO).remove(PREF_DOC_PREFS)
             .apply { if (aviso.isNotBlank()) putString(PREF_AVISO, aviso) }.apply()
     }
 
     private fun guardar(ctx: Context, j: JSONObject) {
-        prefs(ctx).edit().putString(PREF_TOKEN, j.optString("token")).putString(PREF_SESSAO, j.optString("sessao"))
+        guardarSegredo(ctx, PREF_TOKEN, j.optString("token"))
+        guardarSegredo(ctx, PREF_SESSAO, j.optString("sessao"))
+        prefs(ctx).edit()
             .putString(PREF_EMAIL, j.optJSONObject("usuario")?.optString("email").orEmpty())
             .putString(PREF_USUARIO_ID, j.optJSONObject("usuario")?.optString("id").orEmpty()).remove(PREF_AVISO).apply()
         guardarSelo(ctx, j.optString("selo"))
@@ -91,14 +125,14 @@ object VetorialId {
 
     // ------------------------------------------------------------------ trava de segurança (selo de licença assinado)
     fun guardarSelo(ctx: Context, selo: String?) {
-        if (!selo.isNullOrBlank()) prefs(ctx).edit().putString(PREF_SELO, selo).apply()
+        if (!selo.isNullOrBlank()) guardarSegredo(ctx, PREF_SELO, selo)
     }
 
     /** O que o selo guardado autoriza agora (conferido sem internet). Sem conta ⇒ ValidarOnline("sem_conta"). */
     fun estado(ctx: Context, agora: Long = System.currentTimeMillis()): Selo.Estado {
         if (!logado(ctx)) return Selo.Estado.ValidarOnline("sem_conta")
         val visto = prefs(ctx).getLong(PREF_VISTO, 0L)
-        val e = Selo.avaliar(prefs(ctx).getString(PREF_SELO, ""), agora, visto, prefs(ctx).getString(PREF_USUARIO_ID, "").orEmpty())
+        val e = Selo.avaliar(segredo(ctx, PREF_SELO), agora, visto, prefs(ctx).getString(PREF_USUARIO_ID, "").orEmpty())
         if (!(e is Selo.Estado.ValidarOnline && e.motivo == "relogio") && agora > visto) prefs(ctx).edit().putLong(PREF_VISTO, agora).apply()
         return e
     }

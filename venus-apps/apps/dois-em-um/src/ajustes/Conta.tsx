@@ -1,11 +1,14 @@
+import { createPortal } from "react-dom";
+import { TelaBloqueio } from "../id/TelaBloqueio";
 import { ponteDesktop } from "../desktop/ponte";
 import { useEffect, useState, type FormEvent } from "react";
 import { ErroId, type AparelhoDaConta, type Licenca, type ListaDeAparelhos } from "../id/api";
 import { useId } from "../id/IdProvider";
 import { botaoPrimario, botaoSuave, campo } from "./Controles";
 import { haQuantoTempo, NOMES_DE_PLATAFORMA } from "./logica";
+import { IconeNomeado } from "../components/Icones";
 
-const ICONE: Record<string, string> = { android: "🤖", ios: "📱", windows: "🖥️", mac: "💻", web: "🌐" };
+const ICONE: Record<string, string> = { android: "dispositivos", ios: "dispositivos", windows: "computador", mac: "computador", web: "site" };
 
 /** Entrar ou criar conta, com o aviso inteligente de aparelhos (3 vinculados, 2 ativos). */
 /** Recuperar a senha sem e-mail: e-mail → escolhe 6 números ou pergunta secreta → senha nova. */
@@ -133,6 +136,7 @@ export function Entrar() {
   const [recuperando, setRecuperando] = useState(false);
   const [outroJeito, setOutroJeito] = useState(false);
   const [erro, setErro] = useState("");
+  const [bloqueio, setBloqueio] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [escolha, setEscolha] = useState<{ tipo: "encerrar" | "remover"; itens: { id: string; titulo: string }[] } | null>(null);
 
@@ -145,7 +149,9 @@ export function Entrar() {
       else await entrar(email, senha, extra);
       setEscolha(null);
     } catch (e) {
-      if (e instanceof ErroId && e.codigo === "limite_simultaneo") {
+      if (e instanceof ErroId && e.status === 402) {
+        setBloqueio(e.codigo);
+      } else if (e instanceof ErroId && e.codigo === "limite_simultaneo") {
         setCriar(false);
         setEscolha({ tipo: "encerrar", itens: (e.dados.ativas ?? []).map((a: any) => ({ id: a.sessao, titulo: `${a.nome} (${NOMES_DE_PLATAFORMA[a.plataforma as keyof typeof NOMES_DE_PLATAFORMA] ?? a.plataforma})` })) });
       } else if (e instanceof ErroId && e.codigo === "limite_dispositivos") {
@@ -157,6 +163,9 @@ export function Entrar() {
   }
   const aoEnviar = (ev: FormEvent) => { ev.preventDefault(); void enviar(); };
 
+  // no corpo da página: dentro do cartão de vidro, o "tela cheia" ficaria preso ao cartão
+  if (bloqueio) return createPortal(<TelaBloqueio motivo={bloqueio} aoSair={() => setBloqueio("")} />, document.body);
+
   return (
     <div className="space-y-3">
       {aviso && <p role="alert" className="rounded-2xl bg-amber-400/15 px-4 py-3 text-sm text-amber-200">{aviso}</p>}
@@ -167,16 +176,16 @@ export function Entrar() {
         ))}
       </div>
       <form onSubmit={aoEnviar} className="space-y-3">
-        {criar && <input className={campo} placeholder="Nome da loja ou o seu nome" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="organization" />}
-        {criar && <input className={campo} type="tel" required placeholder="Celular com DDD (para recuperar a senha)" value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" />}
+        {criar && <input className={campo} placeholder="Nome da loja" aria-label="Nome da loja" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="organization" />}
+        {criar && <input className={campo} type="tel" placeholder="Celular com DDD (opcional)" aria-label="Celular com DDD, opcional" value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" />}
         <input className={campo} type="email" required placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
         <input className={campo} type="password" required minLength={8} placeholder="Senha (8 ou mais caracteres)" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete={criar ? "new-password" : "current-password"} />
         {criar && (
           <div className="space-y-3 rounded-2xl border border-white/15 p-3">
             <p className="text-xs text-suave">Recuperação da conta: se esquecer a senha, você troca por uma destas duas. Guarde bem.</p>
-            <input className={campo} type="password" required inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Senha de recuperação (6 números)" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
-            <input className={campo} type="password" required inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Repita a senha de recuperação" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))} />
-            <input className={campo} required maxLength={120} autoComplete="off" placeholder="Pergunta secreta (escreva a sua)" value={perg} onChange={(e) => setPerg(e.target.value)} />
+            <input className={campo} type="password" required inputMode="numeric" maxLength={6} autoComplete="off" placeholder="PIN de recuperação (6 números)" aria-label="PIN de recuperação, 6 números" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+            <input className={campo} type="password" required inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Repita o PIN" aria-label="Repita o PIN de recuperação" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))} />
+            <input className={campo} required maxLength={120} autoComplete="off" placeholder="Sua pergunta secreta" aria-label="Pergunta secreta" value={perg} onChange={(e) => setPerg(e.target.value)} />
             <input className={campo} required maxLength={80} autoComplete="off" placeholder="Resposta da pergunta" value={resp} onChange={(e) => setResp(e.target.value)} />
             <input className={campo} required maxLength={80} autoComplete="off" placeholder="Repita a resposta" value={resp2} onChange={(e) => setResp2(e.target.value)} />
           </div>
@@ -218,7 +227,7 @@ function ManutencaoDoWindows({ setMsg }: { setMsg: (m: string) => void }) {
       <p className="text-xs text-suave">Manutenção deste computador. Reinstalar ou limpar não renova o teste grátis: o computador continua reconhecido.</p>
       <div className="flex flex-wrap gap-2">
         <button className={botaoSuave} onClick={() => void rodar(p.limparDados)}>Limpar dados e reiniciar</button>
-        <button className={botaoSuave} onClick={() => void rodar(p.desinstalar)}>Desinstalar a Vênus</button>
+        <button className={botaoSuave} onClick={() => void rodar(p.desinstalar)}>Desinstalar a Mayvis AI</button>
       </div>
     </div>
   );
@@ -257,7 +266,7 @@ export function ContaLogada() {
       )}
       {verPlanos && (
         <div className="space-y-3 rounded-2xl border border-white/10 p-3">
-          {lic?.promocao && <p className="rounded-2xl bg-emerald-500/15 p-3 text-emerald-200">🎉 Promoção de lançamento: a suíte completa por {reais(lic.promocao.precoCentavos)}/mês. Quem assina até {new Date(lic.promocao.fim).toLocaleDateString("pt-BR")} mantém esse preço por {lic.promocao.meses} meses.</p>}
+          {lic?.promocao && <p className="rounded-2xl bg-emerald-500/15 p-3 text-emerald-200">Promoção de lançamento: a suíte completa por {reais(lic.promocao.precoCentavos)}/mês. Quem assina até {new Date(lic.promocao.fim).toLocaleDateString("pt-BR")} mantém esse preço por {lic.promocao.meses} meses.</p>}
           <p className="font-semibold">1. Escolha o plano</p>
           <div className="grid gap-2" role="radiogroup" aria-label="Plano">
             {planos.map((p) => (
@@ -317,7 +326,7 @@ export function MeusDispositivos() {
       <ul className="space-y-2">
         {lista?.dispositivos.map((d) => (
           <li key={d.id} className="flex items-center gap-3 rounded-2xl bg-black/25 p-3">
-            <span className="text-2xl" aria-hidden>{ICONE[d.plataforma] ?? "📱"}</span>
+            <span className="text-venus" aria-hidden><IconeNomeado nome={ICONE[d.plataforma] ?? "dispositivos"} className="size-6" /></span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{d.nome}{d.atual && <span className="ml-2 rounded-full bg-venus/20 px-2 py-0.5 text-xs text-venus">este aparelho</span>}</p>
               <p className="text-xs text-suave">{d.ativo ? "Ativo agora" : `Visto ${haQuantoTempo(d.ultimo)}`}</p>

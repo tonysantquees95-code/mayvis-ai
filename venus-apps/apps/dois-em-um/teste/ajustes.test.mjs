@@ -8,8 +8,9 @@ const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 const IPHONE_CHROME = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1";
 
 test("busca de ajustes ignora acento e caixa e exige todas as palavras", () => {
-  assert.equal(buscar("escuta continua")[0].id, "escutaContinua");
-  assert.equal(buscar("ESCUTA CONTÍNUA")[0].id, "escutaContinua");
+  assert.equal(buscar("meus dispositivos")[0].id, "dispositivos");
+  assert.equal(buscar("MEUS DISPOSITIVOS")[0].id, "dispositivos");
+  assert.equal(buscar("escuta continua").length, 0); // ativação por voz não existe na web
   assert.ok(buscar("notificações").some((i) => i.id === "notificacoes"));
   assert.ok(buscar("tema").some((i) => i.id === "tema"));
   assert.ok(buscar("encerrar sessao").some((i) => i.id === "dispositivos"));
@@ -89,15 +90,29 @@ test("avatar: iniciais, cor estável e texto da assinatura", () => {
 
 test("comandos de conta pela conversa", () => {
   const c = interpretarComandoConta;
-  assert.equal(c("Vênus, qual é o status da minha conta?"), "status");
+  assert.equal(c("Valen, qual é o status da minha conta?"), "status");
   assert.equal(c("quantos dias de teste ainda tenho?"), "status");
   assert.equal(c("quando vence minha assinatura"), "status");
-  assert.equal(c("Vênus, conectar minha conta no novo dispositivo"), "conectar");
+  assert.equal(c("Valen, conectar minha conta no novo dispositivo"), "conectar");
   assert.equal(c("fazer login na minha conta"), "conectar");
-  assert.equal(c("Vênus, sair da minha conta aqui"), "sair");
+  assert.equal(c("Valen, sair da minha conta aqui"), "sair");
   assert.equal(c("deslogar da conta"), "sair");
   assert.equal(c("quais são meus dispositivos conectados"), "dispositivos");
   assert.equal(c("qual a previsão do tempo"), null);
   assert.equal(c("estou conectado na internet?"), null);
   assert.equal(c("status do pedido 123"), null);
+});
+
+import { ehAdmin, guardarAdmin } from "../src/id/admin.ts";
+
+test("comandos do computador: só a conta que o servidor marcou como administrador", () => {
+  const m = new Map();
+  const g = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  assert.equal(ehAdmin(g), false);
+  guardarAdmin(true, g);
+  assert.equal(ehAdmin(g), true);
+  guardarAdmin(undefined, g);
+  assert.equal(ehAdmin(g), true);
+  guardarAdmin(false, g);
+  assert.equal(ehAdmin(g), false);
 });

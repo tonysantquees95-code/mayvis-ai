@@ -29,9 +29,12 @@ import android.text.method.LinkMovementMethod
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -47,6 +50,13 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal lateinit var orbe: Orbe
     internal lateinit var titulo: TextView
     internal lateinit var status: TextView
+    /** Selo de "trabalhando" e a linha pequena embaixo do nome, onde ele aparece (ver SeloTrabalhando.kt). */
+    internal lateinit var selo: SeloTrabalhando
+    internal lateinit var subtitulo: TextView
+    /** Pílula de status acima da caixa de texto ("PENSANDO…"), como a dos apps de IA; só aparece enquanto ela trabalha. */
+    internal lateinit var pilula: LinearLayout
+    /** O ícone redondo no topo, no centro, com o orbe animado dentro. Tocar nele = falar. */
+    internal lateinit var emblema: FrameLayout
     internal lateinit var parcial: TextView
     internal lateinit var mensagens: LinearLayout
     internal lateinit var rolagem: ScrollView
@@ -102,7 +112,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal var ouvirAposPermissao = false
     internal var naTela = false
     internal var corAtual = Color.parseColor("#36D6FF")
-    /** Botões que seguem o pacote de ícones escolhido (true = ícone com degradê próprio da Vênus). */
+    /** Botões que seguem o pacote de ícones escolhido (true = ícone com degradê próprio da Mayvis AI). */
     internal val botoesTema = mutableListOf<Pair<ImageButton, Boolean>>()
     internal var gaveta: Gaveta? = null
     private var saiuEm = 0L
@@ -120,26 +130,31 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal val prefs by lazy { getSharedPreferences("config", Context.MODE_PRIVATE) }
     internal val tarefaVigilia = Runnable { iniciarVigilia() }
     internal var despertador: Despertador? = null
-    /** Ouve "Vênus", "chega", "espera"... enquanto ela fala, para dar para interromper. */
+    /** Ouve "Mayvis AI", "chega", "espera"... enquanto ela fala, para dar para interromper. */
     internal var interruptor: Interruptor? = null
     /** Até quando continuar tentando ouvir depois que ela fala (o reconhecedor desiste rápido no silêncio). */
     internal var escutaAte = 0L
     /** O último pedido e a ação feita, para anotar quando você diz "não foi isso". */
     internal var ultimoPedido: String? = null
     internal var ultimaAcaoFeita: String? = null
-    /** O que a Vênus acabou de dizer: o roteador usa para saber se a sua frase é resposta a ela. */
+    /** O que a Mayvis AI acabou de dizer: o roteador usa para saber se a sua frase é resposta a ela. */
     internal var ultimaDaVenus: String = ""
     internal val apagarTela = Runnable { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     // ------------------------------------------------------------ ciclo de vida
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Trava de segurança: sem Vetorial ID e licença válida (teste de 7 dias ou plano) a Vênus não abre.
+        // Trava de segurança: sem Vetorial ID e licença válida (teste de 7 dias ou plano) a Mayvis AI não abre.
         if (VetorialId.estado(this) !is Selo.Estado.Livre) {
             travada = true
             startActivity(Intent(this, TravaActivity::class.java))
             finish()
             return
+        }
+        // A Mayvis só abre pelo app agora: desliga a escuta antiga e o gesto de quem tinha ligado, e para o serviço.
+        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(PREF_VIGILIA, false) || prefs.getBoolean(VigiliaService.PREF_GESTO, false)) {
+            prefs.edit().putBoolean(PREF_FUNDO, false).putBoolean(PREF_VIGILIA, false).putBoolean(VigiliaService.PREF_GESTO, false).apply()
+            try { VigiliaService.parar(this) } catch (e: Exception) { }
         }
         ferramentas = Ferramentas(this, memoria)
         // A busca no Google roda numa thread de fundo, chamada pela ferramenta buscar_na_internet.
@@ -375,7 +390,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 
-    internal open fun mensagemInicial(): String? = "Olá! Diga \"Ei ${Marca.nome}\", toque no orbe ou digite abaixo."
+    internal open fun mensagemInicial(): String? = "Olá! Toque no orbe para falar ou digite abaixo."
 
     /** Quando a conversa termina e não há mais nada a ouvir. Na tela principal, volta a esperar a ativação. */
     internal open fun aoFicarOcioso() {
@@ -391,7 +406,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // ------------------------------------------------- foco de áudio (música)
     internal var foco: android.media.AudioFocusRequest? = null
 
-    /** Enquanto a Vênus ouve e responde, a música pausa sozinha (e volta depois). */
+    /** Enquanto a Mayvis AI ouve e responde, a música pausa sozinha (e volta depois). */
     internal fun pedirFoco() {
         if (foco != null) return
         val audio = getSystemService(android.media.AudioManager::class.java) ?: return
@@ -419,6 +434,12 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     internal fun tratarIntent(intent: Intent?) {
         val acao = intent?.action ?: return
+        // ações que fazem algo só valem vindas da própria Mayvis (ver ChaveInterna)
+        val recebida = try { intent.getStringExtra(ChaveInterna.EXTRA) } catch (e: Exception) { null }
+        if (!ChaveInterna.aceita(acao, ChaveInterna.da(this), recebida)) {
+            Diario.anotar(this, "seguranca", "Ignorei um pedido de outro app (${acao.substringAfterLast('.')})", "automatico", ok = false)
+            return
+        }
         when (acao) {
             ACAO_OUVIR, Intent.ACTION_ASSIST -> orbe.post {
                 ultimaFoiVoz = true
@@ -432,19 +453,21 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val pergunta = intent.getStringExtra("pergunta").orEmpty()
                 if (arquivo.isNotBlank()) orbe.post { abrirStoryComEnquete(arquivo, pergunta) }
             }
-            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }?.let { u -> orbe.post { anexar(listOf(u)) } }
+            Intent.ACTION_VIEW -> intent.data?.takeIf { ChaveInterna.anexoAceito(it) }?.let { u -> orbe.post { anexar(listOf(u)) } }
             Intent.ACTION_SEND_MULTIPLE -> {
                 @Suppress("DEPRECATION")
                 val lista = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-                if (!lista.isNullOrEmpty()) orbe.post { anexar(lista) }
+                val aceitos = lista.orEmpty().filter { ChaveInterna.anexoAceito(it) }
+                if (aceitos.isNotEmpty()) orbe.post { anexar(aceitos) }
             }
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 val uri = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 else intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                if (uri != null) orbe.post { anexar(listOf(uri)) }
-                else intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { t -> orbe.post { textoCompartilhado(t) } }
+                if (uri != null) {
+                    if (ChaveInterna.anexoAceito(uri)) orbe.post { anexar(listOf(uri)) }
+                } else intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { t -> orbe.post { textoCompartilhado(t) } }
             }
             ACAO_PEDIDO -> {
                 val pedido = intent.getStringExtra(EXTRA_PEDIDO).orEmpty()
@@ -476,7 +499,20 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(9), dp(9), dp(9), dp(9))
         }
         botoesTema += botaoGaveta to true
-        cabecalho.addView(botaoGaveta, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(4) })
+        // padrão da suíte: a marca no canto de cima e o botão do menu logo abaixo dela
+        val canto = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        // o mesmo logo do ícone do app (a esfera de pontos); a imagem tem margem, por isso a ampliação
+        val logo = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher_foreground)
+            scaleX = 1.5f
+            scaleY = 1.5f
+        }
+        canto.addView(logo, LinearLayout.LayoutParams(dp(30), dp(30)))
+        canto.addView(botaoGaveta, LinearLayout.LayoutParams(dp(44), dp(44)))
+        cabecalho.addView(canto, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4) })
         val nomes = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(4), 0, 0, 0)
@@ -488,17 +524,19 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(corAtual)
         }
-        val subtitulo = TextView(this).apply {
+        subtitulo = TextView(this).apply {
             text = Marca.subtitulo
             textSize = 9.5f
             letterSpacing = 0.3f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(COR_TEXTO_APAGADO)
         }
         nomes.addView(titulo)
         nomes.addView(subtitulo)
         cabecalho.addView(nomes, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // Publicações (stories, posts, Instagram e status) ao lado dos ajustes
-        val botaoRobo = botaoIcone(R.drawable.ic_robo, "Vênus Robô", COR_TEXTO_APAGADO) { abrirRobo() }.apply {
+        val botaoRobo = botaoIcone(R.drawable.ic_robo, "Mayvis Robô", COR_TEXTO_APAGADO) { abrirRobo() }.apply {
             setPadding(dp(9), dp(9), dp(9), dp(9))
         }
         botoesTema += botaoRobo to true
@@ -512,22 +550,57 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         botaoMenu.setOnClickListener { abrirMenu(it) }
         botoesTema += botaoMenu to false
         cabecalho.addView(botaoMenu)
-        raiz.addView(cabecalho)
-
+        // O orbe deixou de ocupar a tela: vira um ícone redondo pequeno no topo, no centro (como nos apps de IA),
+        // que continua animado (ouvindo, pensando, falando) e continua sendo o botão de falar.
+        val topo = FrameLayout(this)
+        topo.addView(cabecalho, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         orbe = Orbe(this).apply {
             setOnClickListener { alternarEscuta() }
             aoMudarCor = { cor -> aplicarCor(cor) }
         }
-        alturaOrbe = (resources.displayMetrics.heightPixels * 0.30f).toInt()
-        raiz.addView(orbe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, alturaOrbe))
+        emblema = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#0B0B14"))
+                setStroke(dp(1), Color.argb(60, 255, 255, 255))
+            }
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            elevation = dp(6).toFloat()
+            addView(orbe, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        topo.addView(emblema, FrameLayout.LayoutParams(dp(TAMANHO_EMBLEMA), dp(TAMANHO_EMBLEMA), Gravity.CENTER))
+        // o nome nunca passa por baixo do ícone do centro
+        cabecalho.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val lp = nomes.layoutParams as LinearLayout.LayoutParams
+            val folga = (nomes.right + lp.marginEnd) - (emblema.left - dp(8))
+            val margem = if (folga > 0) folga else 0
+            if (margem != lp.marginEnd) {
+                lp.marginEnd = margem
+                nomes.post { nomes.layoutParams = lp }
+            }
+        }
+        raiz.addView(topo)
 
+        // status (o que ela está fazendo) vira uma pílula acima da caixa de texto; criada aqui, entra na tela mais abaixo
+        selo = SeloTrabalhando(this).apply { cor = corAtual }
         status = TextView(this).apply {
             textSize = 11f
-            letterSpacing = 0.28f
-            gravity = Gravity.CENTER
-            setTextColor(COR_TEXTO_APAGADO)
+            letterSpacing = 0.12f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(corAtual)
         }
-        raiz.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        pilula = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(7), dp(14), dp(7))
+            background = vidro(Color.argb(22, 255, 255, 255), Color.argb(48, 255, 255, 255), 99)
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            addView(selo, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+            addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         parcial = TextView(this).apply {
             textSize = 17f
             gravity = Gravity.CENTER
@@ -536,7 +609,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(24), dp(6), dp(24), 0)
             visibility = View.GONE
         }
-        raiz.addView(parcial, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         rolagem = ScrollView(this).apply {
             isFillViewport = true
@@ -550,6 +622,10 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         rolagem.addView(mensagens)
         raiz.addView(rolagem, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        raiz.addView(parcial, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        raiz.addView(pilula, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), dp(6), dp(16), 0)
+        })
 
         // com o teclado aberto, o orbe encolhe para a conversa continuar à vista
         raiz.viewTreeObserver.addOnGlobalLayoutListener {
@@ -622,6 +698,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         corAtual = cor
         Aparencia.definir(prefs, cor)
         if (::titulo.isInitialized) titulo.setTextColor(cor)
+        if (::selo.isInitialized) selo.cor = cor
+        if (::pilula.isInitialized && orbe.estado != Orbe.Estado.OCIOSO) status.setTextColor(cor)
         if (::botaoMic.isInitialized) botaoMic.setColorFilter(cor)
         if (::botaoEnviar.isInitialized) botaoEnviar.setColorFilter(cor)
         if (::botaoAnexar.isInitialized) botaoAnexar.setColorFilter(cor) // o pop-up não tem o "+"
@@ -638,7 +716,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         aplicarIcones()
     }
 
-    /** Monta o visual de cada botão conforme o pacote (Vênus = degradê, Linha = traço na cor, Sólido = círculo na cor). */
+    /** Monta o visual de cada botão conforme o pacote (Mayvis AI = degradê, Linha = traço na cor, Sólido = círculo na cor). */
     internal fun aplicarIcones() = pintarIcones()
 
     /** Repinta todos os botões conforme o pacote; chamado também a cada mudança de cor do orbe. */
@@ -655,7 +733,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         TelaAparencia(this) { aplicarTema() }.show()
     }
 
-    /** O Robô é parte da Vênus: abre a tela dele (liga/desliga, acesso às notificações, canais e últimas conversas). */
+    /** O Robô é parte da Mayvis AI: abre a tela dele (liga/desliga, acesso às notificações, canais e últimas conversas). */
     internal fun abrirRobo() {
         startActivity(Intent(this, com.tonimarques.sextafeira.robo.TelaRobo::class.java))
     }
@@ -682,21 +760,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         adicionarMensagem("Conversa nova. Em que posso ajudar?", false, salvar = false)
     }
 
-    /** Teclado aberto: orbe pequeno (e sem o aviso embaixo); fechado: volta ao tamanho normal. */
-    internal fun ajustarOrbeAoTeclado(aberto: Boolean) {
-        val lp = orbe.layoutParams ?: return
-        val destino = if (aberto) dp(96) else alturaOrbe
-        animacaoOrbe?.cancel()
-        animacaoOrbe = android.animation.ValueAnimator.ofInt(lp.height, destino).apply {
-            duration = 220
-            interpolator = android.view.animation.DecelerateInterpolator()
-            addUpdateListener {
-                lp.height = it.animatedValue as Int
-                orbe.layoutParams = lp
-            }
-            start()
-        }
-        status.visibility = if (aberto) View.GONE else View.VISIBLE
+    /** Teclado aberto ou fechado: o orbe agora é o ícone fixo do topo, então só desce a conversa até o fim. */
+    internal fun ajustarOrbeAoTeclado(@Suppress("UNUSED_PARAMETER") aberto: Boolean) {
         rolagem.postDelayed({ rolarParaBaixo() }, 260)
     }
 
@@ -866,7 +931,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             try {
                 for (c in memoria.conversasSemResumo(3)) {
                     val transcricao = memoria.mensagensDaConversa(c.id, 120).filter { !it.texto.startsWith("Fontes: ") }
-                        .joinToString("\n") { (if (it.doUsuario) "Usuário: " else "Vênus: ") + it.texto }
+                        .joinToString("\n") { (if (it.doUsuario) "Usuário: " else "Mayvis AI: ") + it.texto }
                     val (titulo, resumo) = Gemini.resumirConversa(k, m, transcricao) ?: continue
                     memoria.definirResumo(c.id, titulo, resumo)
                 }
@@ -911,7 +976,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         mensagens.addView(balao, params)
         if (!doUsuario && salvar && merecemControles(texto)) colocarControles(balao)
-        if (pensava && orbe.estado == Orbe.Estado.PENSANDO) mostrarPensando()
+        if (pensava && orbe.estado == Orbe.Estado.PENSANDO && !temPilula()) mostrarPensando()
         rolarParaBaixo()
         return balao
     }
@@ -930,11 +995,48 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun mudarEstado(estado: Orbe.Estado, texto: String) {
         orbe.estado = estado
         status.text = texto
-        if (estado == Orbe.Estado.PENSANDO) mostrarPensando() else esconderPensando()
+        mostrarPilula(estado, texto)
+        // com a pílula na tela, os três pontinhos na conversa não são mais necessários (o pop-up continua com eles)
+        if (estado == Orbe.Estado.PENSANDO && !temPilula()) mostrarPensando() else esconderPensando()
         // A tela não apaga enquanto ela ouve, pensa ou fala (e por mais 1 minuto depois)
         principal.removeCallbacks(apagarTela)
         if (estado != Orbe.Estado.OCIOSO) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else principal.postDelayed(apagarTela, 60_000)
+    }
+
+    internal fun temPilula() = ::pilula.isInitialized
+
+    private var pilulaDesde = 0L
+    private val esconderPilula = Runnable { aplicarPilula(false, mostrar = false) }
+
+    /**
+     * Pílula de status: aparece enquanto ela ouve, pensa ou fala (com o selo animado quando trabalha) e
+     * fica pelo menos 1,5 s, para dar tempo de ver mesmo quando a resposta é rápida. Parada, só mostra um aviso
+     * (sem microfone, erro de voz…) por alguns segundos; a frase padrão ("toque no orbe") não aparece.
+     */
+    private fun mostrarPilula(estado: Orbe.Estado, texto: String) {
+        if (!temPilula()) return
+        principal.removeCallbacks(esconderPilula)
+        if (estado != Orbe.Estado.OCIOSO) {
+            if (pilula.visibility != View.VISIBLE) pilulaDesde = android.os.SystemClock.uptimeMillis()
+            aplicarPilula(trabalhando = estado != Orbe.Estado.OUVINDO, mostrar = true)
+            return
+        }
+        val aviso = texto.isNotBlank() && texto != STATUS_PADRAO && texto != STATUS_VIGILIA
+        val falta = SELO_TEMPO_MINIMO - (android.os.SystemClock.uptimeMillis() - pilulaDesde)
+        when {
+            aviso -> { aplicarPilula(false, mostrar = true); principal.postDelayed(esconderPilula, AVISO_NA_PILULA) }
+            pilula.visibility == View.VISIBLE && falta > 0 -> principal.postDelayed(esconderPilula, falta)
+            else -> aplicarPilula(false, mostrar = false)
+        }
+    }
+
+    private fun aplicarPilula(trabalhando: Boolean, mostrar: Boolean) {
+        selo.ativo = trabalhando
+        status.setTextColor(if (trabalhando || orbe.estado != Orbe.Estado.OCIOSO) corAtual else COR_TEXTO_APAGADO)
+        pilula.contentDescription = if (mostrar) "${Marca.nome}: ${status.text.toString().lowercase()}" else null
+        pilula.visibility = if (mostrar) View.VISIBLE else View.GONE
+        if (mostrar) rolarParaBaixo()
     }
 
     internal fun mudarEstadoOcioso() {
@@ -969,7 +1071,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         Tempos.comecar()
         var pedido = entrada
 
-        // "Ei Vênus" (sozinho ou seguido de um pedido)
+        // "Ei Valen" (sozinho ou seguido de um pedido)
         restoDepoisDaAtivacao(pedido)?.let { resto ->
             if (resto.isBlank()) {
                 topicoAtual = "Conversa"
@@ -980,7 +1082,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             pedido = resto
         }
 
-        // "muito interessante Vênus e qual é..." → "qual é..."
+        // "muito interessante Mayvis AI e qual é..." → "qual é..."
         val original = pedido
         pedido = Cerebro.limparFala(pedido)
 
@@ -1096,7 +1198,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     /**
      * As regras não entenderam: primeiro vê se já aprendeu essa frase; senão o Gemini só interpreta qual ação é
-     * (a Vênus executa no celular). Se for conversa ou pergunta geral, segue o caminho de sempre.
+     * (a Mayvis AI executa no celular). Se for conversa ou pergunta geral, segue o caminho de sempre.
      */
     internal fun rotearOuPerguntar(pedido: String) {
         if (documentoAtivo() != null) {
@@ -1135,7 +1237,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             // 2) o Gemini só interpreta qual ação é
             // o roteador também vê o que ela acabou de dizer: "Adoro a Human Nature" depois de "qual música você curtiu?" é resposta, não pedido
             val comFala = if (ultimaDaVenus.isBlank()) contexto else
-                (if (contexto.isBlank()) "" else "$contexto; ") + "última fala da Vênus: \"${ultimaDaVenus.take(300)}\""
+                (if (contexto.isBlank()) "" else "$contexto; ") + "última fala da Mayvis AI: \"${ultimaDaVenus.take(300)}\""
             val rotaBruta = Roteador.rotear(k, m, pedido, comFala)
             // trava: comentário de gosto ("adoro", "curto", "amo"…) nunca vira consulta de produto da loja
             val rota = rotaBruta?.takeUnless { Roteador.ehComentarioDeGosto(pedido) && it.acao in Roteador.ACOES_DE_PRODUTO }
@@ -1230,7 +1332,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
                 decisao.nome == "log_erros" -> {
                     val n = Registro.log(this).size
-                    responder(if (n == 0) "Nenhum erro em aberto. 👏" else "$n ${if (n == 1) "erro em aberto" else "erros em aberto"}. Mostrei na tela.")
+                    responder(if (n == 0) "Nenhum erro em aberto." else "$n ${if (n == 1) "erro em aberto" else "erros em aberto"}. Mostrei na tela.")
                     mostrarLog()
                 }
                 decisao.nome == "limpar_erros" -> limparLogDeErros()
@@ -1454,7 +1556,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Pesquisa e responde no chat: Google (pela IA) → pesquisa própria da Vênus → navegador, nessa ordem. */
+    /** Pesquisa e responde no chat: Google (pela IA) → pesquisa própria da Mayvis AI → navegador, nessa ordem. */
     internal fun buscaInteligente(termo: String) {
         val assistente = obterGemini()
         val conhecimento = ferramentas.conhecimento
@@ -1483,7 +1585,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     /**
-     * Uma pergunta que os comandos não resolveram. A Vênus tenta sozinha primeiro:
+     * Uma pergunta que os comandos não resolveram. A Mayvis AI tenta sozinha primeiro:
      *  1. uma resposta que ela já deu antes;
      *  2. a pesquisa própria (Wikipédia, notícias acompanhadas, Google Notícias, DuckDuckGo);
      *  3. só então o Gemini (se houver chave e o modo independente estiver desligado).
@@ -1552,7 +1654,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Uma linha discreta no chat (ex.: a frase que a Vênus corrigiu). */
+    /** Uma linha discreta no chat (ex.: a frase que a Mayvis AI corrigiu). */
     internal fun mostrarNota(texto: String) {
         val vista = TextView(this).apply {
             text = texto
@@ -1568,7 +1670,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         rolarParaBaixo()
     }
 
-    /** Depois que o Gemini resolve, a Vênus aprende para resolver sozinha da próxima vez. */
+    /** Depois que o Gemini resolve, a Mayvis AI aprende para resolver sozinha da próxima vez. */
     internal fun aprenderComResposta(pedido: String, resposta: Gemini.RespostaIA) {
         try {
             if (resposta.chamadas.size == 1) {
@@ -1622,7 +1724,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             contentDescription = "Ver as ${fontes.size} fontes"
             setOnClickListener { listarFontes(fontes) }
         }
-        // uma bolinha por fonte (até 3), com a cor da Vênus
+        // uma bolinha por fonte (até 3), com a cor da Mayvis AI
         repeat(minOf(3, fontes.size)) { i ->
             selo.addView(View(this).apply {
                 background = GradientDrawable().apply {
@@ -1676,7 +1778,9 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ocupado = true
         val id = ++pedidoAtual
         // Pergunta que pede raciocínio: ela pensa com mais calma (e pode responder mais completo)
-        val pensarMais = Raciocinio.precisaPensar(pedido)
+        // raciocínio sob medida: papo é rápido; decisão pensa um pouco; lógica e contas pensam a fundo
+        val nivel = Raciocinio.nivel(pedido)
+        val pensarMais = nivel != Raciocinio.Nivel.RAPIDO
         mudarEstado(Orbe.Estado.PENSANDO, if (pensarMais) "PENSANDO COM CALMA…" else "PENSANDO…")
         ferramentas.ultimasFontes = emptyList()
 
@@ -1734,7 +1838,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } catch (e: Exception) {
                     pedido
                 } else pedido
-                assistente.enviar(comDados, pensarMais, aoTexto)
+                // decisão de negócio com os números da loja também pensa a fundo (contas de margem, giro, ticket)
+                assistente.enviar(comDados, pensarMais, aoTexto, aFundo = nivel == Raciocinio.Nivel.FUNDO || comDados != pedido)
             } catch (e: Exception) {
                 Gemini.RespostaIA(false, "Algo deu errado: ${e.message}")
             }
@@ -1760,7 +1865,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } else {
                     tirarBalaoVivo()
                     Registro.anotar(this, "ia", resposta.texto, pedido)
-                    // Gemini fora do ar: no papo solto vale a frase pronta; no resto a Vênus pesquisa sozinha antes de desistir.
+                    // Gemini fora do ar: no papo solto vale a frase pronta; no resto a Mayvis AI pesquisa sozinha antes de desistir.
                     if (reserva != null) responder(reserva) else pesquisarSozinha(pedido, amplo = true, depoisIA = false, motivo = "Essa eu ainda não sei sozinha, e o Gemini não respondeu agora.")
                 }
             }
@@ -1935,7 +2040,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tocador = null
     }
 
-    /** Você falou "Vênus", "chega", "espera"... durante a fala: ela se cala e passa a ouvir. */
+    /** Você falou "Mayvis AI", "chega", "espera"... durante a fala: ela se cala e passa a ouvir. */
     internal fun interromperFala() {
         if (!falando) return
         pararFala()
@@ -1947,7 +2052,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         principal.postDelayed({ if (!ocupado && escuta == Escuta.NADA && !falando) ouvirComando() }, 300)
     }
 
-    /** Depois de responder: volta a ouvir (conversa) ou volta a esperar "Ei Vênus". */
+    /** Depois de responder: volta a ouvir (conversa) ou volta a esperar "Ei Valen". */
     internal fun aposFala() {
         falando = false
         // terminou a leitura pedida pelo botão "Ouvir": o botão volta ao normal e ela não reabre o microfone sozinha
@@ -1970,7 +2075,11 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     // ------------------------------------------------------- escuta (microfone)
-    internal open fun vigiliaLigada() = prefs.getBoolean(PREF_VIGILIA, true)
+    /**
+     * A Mayvis AI não tem mais chamada por voz ("Ei May"): ela é a assistente comercial, e quem tem palavra de chamada
+     * é o Marvin, o mordomo da suíte ("Ei Marvin"). Ela abre tocando no orbe, pelo gesto ou segurando o botão.
+     */
+    internal open fun vigiliaLigada() = false
 
     internal fun temMicrofone() =
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -1997,7 +2106,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         principal.postDelayed(tarefaVigilia, atraso)
     }
 
-    /** Fica ouvindo em silêncio, esperando "Ei Vênus". Só com o app aberto na tela. */
+    /** Fica ouvindo em silêncio, esperando "Ei Valen". Só com o app aberto na tela. */
     internal fun iniciarVigilia() {
         if (!vigiliaLigada() || !naTela || ocupado || falando || escuta != Escuta.NADA || !temMicrofone()) return
         // Voz offline instalada: microfone aberto direto, sem o ícone piscando na barra de status.
@@ -2010,7 +2119,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         errosSeguidos = 0
                         if (resto.isBlank()) ativar()
                         else {
-                            // "Ei Vênus, toca pagode": o pedido já veio na mesma frase, não precisa repetir
+                            // "Ei Valen, toca pagode": o pedido já veio na mesma frase, não precisa repetir
                             Som.ativacao()
                             orbe.pulsar()
                             ultimaFoiVoz = true
@@ -2126,7 +2235,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             when (escuta) {
                 Escuta.COMANDO -> mostrarParcial(texto)
                 Escuta.VIGILIA -> {
-                    // Responde rápido: "Ei Vênus" já reconhecido antes de terminar a frase.
+                    // Responde rápido: "Ei Valen" já reconhecido antes de terminar a frase.
                     if (restoDepoisDaAtivacao(texto)?.isBlank() == true) {
                         escuta = Escuta.NADA
                         reconhecedor?.cancel()
@@ -2296,14 +2405,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun podeSobrepor() = Settings.canDrawOverlays(this)
 
     internal fun iniciarEscutaDeFundoSePreciso() {
-        val escuta = prefs.getBoolean(PREF_FUNDO, false) && temMicrofone()
-        val gesto = prefs.getBoolean(VigiliaService.PREF_GESTO, false)
-        if ((!escuta && !gesto) || !podeSobrepor()) return
-        try {
-            VigiliaService.iniciar(this)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Não consegui ligar a escuta em segundo plano.", Toast.LENGTH_SHORT).show()
-        }
+        // Nada mais chama a Mayvis de fora do app (escuta, gesto e botão saíram): o serviço não liga.
     }
 
     // ----------------------------------------------------------- cadastro de produto
@@ -2406,7 +2508,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // ----------------------------------------------------------- estudo diário
     internal var estudando = false
 
-    /** Story em sequência: depois de postar no Instagram e voltar, a Vênus abre o WhatsApp com a mesma imagem para o status. */
+    /** Story em sequência: depois de postar no Instagram e voltar, a Mayvis AI abre o WhatsApp com a mesma imagem para o status. */
     internal var whatsappDepois: java.io.File? = null
     internal var saiuParaOInstagram = false
 
@@ -2500,6 +2602,9 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     companion object {
+        private const val SELO_TEMPO_MINIMO = 1500L
+        private const val AVISO_NA_PILULA = 5000L
+        internal const val TAMANHO_EMBLEMA = 46
         const val ACAO_OUVIR = "com.tonimarques.sextafeira.OUVIR"
         internal const val PEDIDO_VOZ = 10
         internal const val PEDIDO_MICROFONE = 11
@@ -2516,7 +2621,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         internal const val ID_AMOSTRA = "amostra"
         internal const val MODELO_PADRAO = "gemini-flash-latest"
         internal const val STATUS_PADRAO = "TOQUE NO ORBE PARA FALAR"
-        internal val STATUS_VIGILIA = "DIGA “EI ${Marca.nomeMaiusculo}”"
+        internal val STATUS_VIGILIA = "DIGA “EI VALEN”"
 
         internal const val PREF_CHAVE = "chave"
         internal const val PREF_MODELO = "modelo"

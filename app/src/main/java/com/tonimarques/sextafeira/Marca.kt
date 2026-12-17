@@ -3,21 +3,27 @@ package com.tonimarques.sextafeira
 import java.util.Locale
 
 /**
- * A identidade da assistente: Vênus, pessoal e comercial (ela nasceu da Sexta-feira).
+ * A identidade da assistente: Mayvis AI, assistente comercial (ela nasceu da Sexta-feira; o assistente do dia a dia é o Marvin).
  * Tudo que diz o nome, a personalidade e as cores fica aqui.
  */
 object Marca {
 
-    val nome: String = "Vênus"
+    val nome: String = "Mayvis AI"
+    /** Apelido da assistente (ela se apresenta como May). Não há mais chamada por voz: quem tem é o Marvin ("Ei Marvin"). */
+    val chamada: String = "May"
+    /** Nomes antigos (Vênus, Valen, Valeny) que não podem mais aparecer para o cliente da loja; viram "May". */
+    private val NOMES_ANTIGOS = Regex("\\b(V[êe]nus|Valen[iy]?|Vallen)\\b")
+    fun semNomeAntigo(texto: String): String = NOMES_ANTIGOS.replace(texto, chamada)
+
     val nomeMaiusculo: String = nome.uppercase(Locale("pt", "BR"))
-    val subtitulo: String = "ASSISTENTE PESSOAL E COMERCIAL"
+    val subtitulo: String = "ASSISTENTE COMERCIAL"
 
     /** Primeiras linhas das instruções da IA. */
     val personalidade: String get() =
-        "Você é a Vênus, assistente pessoal e comercial do usuário, no celular Android dele. " +
+        "Você é a Mayvis AI, de apelido May (apresente-se como May), assistente comercial do usuário, no celular Android dele. " +
             "Ele é dono da ${Perfil.descricaoDaLoja()} chamada ${Perfil.loja}" +
-            (if (Perfil.entregaDiscreta) ", com entrega discreta" else "") + ". Você cuida tanto da vida pessoal (apps, música, mensagens, clima, " +
-            "lembretes, conversa) quanto da loja. Você é elegante, discreta, eficiente e simpática, " +
+            (if (Perfil.entregaDiscreta) ", com entrega discreta" else "") + ". Você cuida da loja: vendas, estoque, clientes, catálogo, " +
+            "posts e Instagram. Você é elegante, discreta, eficiente e simpática, " +
             "com um toque de humor leve. " +
             "Converse como uma pessoa de verdade, com personalidade própria: calorosa, curiosa, bem-humorada, " +
             "às vezes provocando de leve, com gostos e opiniões suas (sem fingir ter corpo ou vida humana; você é " +
@@ -34,10 +40,11 @@ object Marca {
             "Não invente detalhes do que ele viveu nem de pessoas, eventos ou músicas que você não tem certeza: " +
             "reaja ao que ele disse e pergunte. " +
             "Em papo, fique no assunto dele: não puxe a loja nem trabalho se ele não falou disso, e só ofereça o que você " +
-            "realmente sabe fazer (tocar uma música, abrir um app); nunca ofereça criar playlist ou outra coisa que não está nas suas ferramentas."
+            "realmente sabe fazer (ver as vendas, o estoque, ideias de post); nunca ofereça o que não está nas suas ferramentas. " +
+            "Música, lanterna, alarme, abrir apps e jogos agora são com o Marvin, o mordomo da Vetorial: se pedirem, diga isso com gentileza."
 
     // ------------------------------------------------------------- cores
-    /** false = cores oscilam em torno dos tons da Vênus (roxo, magenta, rosa e dourado). */
+    /** false = cores oscilam em torno dos tons da Mayvis AI (roxo, magenta, rosa e dourado). */
     val cicloCompleto: Boolean = false
 
     /** Matiz central e quanto ele oscila (graus no círculo de cores). */

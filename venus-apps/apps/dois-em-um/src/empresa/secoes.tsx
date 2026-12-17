@@ -64,7 +64,7 @@ export function DadosDaLoja() {
   ] as const;
   return (
     <>
-      <Titulo titulo="Dados da loja" descricao={sessao ? "Cadastro único: o que você preenche no celular aparece aqui, e o que muda aqui chega no celular." : "Entre com o Vetorial ID (em Ajustes) para trazer o cadastro que você fez no celular."} />
+      <Titulo titulo="Dados da loja" descricao={sessao ? "O que você preenche aqui fica salvo na sua conta e vale em todos os aparelhos." : "Entre com o Vetorial ID (em Ajustes) para guardar o cadastro na sua conta."} />
       <Cartao id="empresa-dados" titulo="Perfil do dono e da loja">
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); salvar(rascunho); setSalvo(true); setTimeout(() => setSalvo(false), 2500); }}>
           {CAMPOS.map((c) => (
@@ -89,14 +89,50 @@ export function DadosDaLoja() {
 }
 
 export function RegrasDeVenda() {
-  const { empresa } = useEmpresa();
+  const { empresa, salvar } = useEmpresa();
+  const r = (empresa.regras ?? {}) as Record<string, any>;
+  const [pix, setPix] = useState(r.pagamento?.aceita_pix !== false);
+  const [cartao, setCartao] = useState(r.pagamento?.aceita_cartao !== false);
+  const [desconto, setDesconto] = useState(String(r.pagamento?.pix_desconto_pct ?? ""));
+  const [parcelas, setParcelas] = useState(String(r.pagamento?.cartao_parcelas_max ?? ""));
+  const [semJuros, setSemJuros] = useState(String(r.pagamento?.parcelas_sem_juros ?? ""));
+  const [metodos, setMetodos] = useState(Array.isArray(r.frete?.metodos) ? r.frete.metodos.join(", ") : "");
+  const [gratis, setGratis] = useState(typeof r.frete?.gratis_acima_de_centavos === "number" ? String(r.frete.gratis_acima_de_centavos / 100) : "");
+  const [prazo, setPrazo] = useState(String(r.frete?.prazo_postagem_dias ?? ""));
+  const [salvo, setSalvo] = useState(false);
   const regras = regrasEmLinhas(empresa.regrasConfiguradas ? empresa.regras : null);
+  const num = (t: string) => { const n = Number(t.replace(",", ".")); return t.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : undefined; };
+  function gravar(e: React.FormEvent) {
+    e.preventDefault();
+    const gr = num(gratis), pr = num(prazo);
+    const novas = {
+      ...r,
+      pagamento: { ...(r.pagamento ?? {}), aceita_pix: pix, aceita_cartao: cartao, pix_desconto_pct: pix ? num(desconto) ?? 0 : 0, cartao_parcelas_max: cartao ? Math.round(num(parcelas) ?? 1) : 1, parcelas_sem_juros: cartao ? Math.round(num(semJuros) ?? 0) : 0 },
+      frete: { ...(r.frete ?? {}), metodos: metodos.split(",").map((m: string) => m.trim()).filter(Boolean), ...(gr !== undefined ? { gratis_acima_de_centavos: Math.round(gr * 100) } : {}), ...(pr !== undefined ? { prazo_postagem_dias: Math.round(pr) } : {}) }
+    };
+    salvar({ regras: novas, regrasConfiguradas: true });
+    setSalvo(true); setTimeout(() => setSalvo(false), 2500);
+  }
+  const marcar = "flex min-h-11 items-center gap-3 text-sm";
   return (
     <>
-      <Titulo titulo="Regras de venda" />
-      <Cartao id="empresa-regras" titulo="Pagamento, frete, trocas e atendimento"
-        descricao={empresa.regrasConfiguradas ? "Cadastradas no celular. A Vênus segue estas regras ao responder clientes." : "Ainda não cadastradas. Configure no celular (Menu → Regras de venda) e elas chegam aqui."}>
-        {regras.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{regras.map((l) => <li key={l}>{l}</li>)}</ul>}
+      <Titulo titulo="Regras de venda" descricao="A Mayvis AI segue estas regras ao responder os seus clientes. Dá para mudar quando quiser." />
+      <Cartao id="empresa-regras" titulo="Pagamento e frete">
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={gravar}>
+          <label className={marcar}><input type="checkbox" checked={pix} onChange={(e) => setPix(e.target.checked)} /> Aceito Pix</label>
+          <label className={marcar}><input type="checkbox" checked={cartao} onChange={(e) => setCartao(e.target.checked)} /> Aceito cartão</label>
+          {pix && <label className="flex flex-col gap-1 text-sm"><span className="text-suave">Desconto no Pix (%)</span><input className={campo} inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} placeholder="0" /></label>}
+          {cartao && <label className="flex flex-col gap-1 text-sm"><span className="text-suave">Parcelas no cartão (até)</span><input className={campo} inputMode="numeric" value={parcelas} onChange={(e) => setParcelas(e.target.value)} placeholder="1" /></label>}
+          {cartao && <label className="flex flex-col gap-1 text-sm"><span className="text-suave">Parcelas sem juros (até)</span><input className={campo} inputMode="numeric" value={semJuros} onChange={(e) => setSemJuros(e.target.value)} placeholder="0" /></label>}
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="text-suave">Como você envia (separe por vírgula)</span><input className={campo} value={metodos} onChange={(e) => setMetodos(e.target.value)} placeholder="Correios, motoboy, retirada" /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="text-suave">Frete grátis acima de (R$)</span><input className={campo} inputMode="decimal" value={gratis} onChange={(e) => setGratis(e.target.value)} placeholder="Deixe vazio se não tem" /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="text-suave">Envio o pedido em até (dias)</span><input className={campo} inputMode="numeric" value={prazo} onChange={(e) => setPrazo(e.target.value)} placeholder="2" /></label>
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <button type="submit" className={botaoPrimario}>Salvar regras</button>
+            {salvo && <span role="status" className="text-sm text-suave">Salvo.</span>}
+          </div>
+        </form>
+        {regras.length > 0 && <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">{regras.map((l) => <li key={l}>{l}</li>)}</ul>}
       </Cartao>
     </>
   );
@@ -109,7 +145,7 @@ export function PrimeirosPassos({ aoIr }: { aoIr: (id: string) => void }) {
   const feitos = passos.filter((p) => p.feito).length;
   return (
     <>
-      <Titulo titulo="Primeiros passos" descricao="A lista do que configurar para a Vênus funcionar com a sua loja." />
+      <Titulo titulo="Primeiros passos" descricao="A lista do que configurar para a May funcionar com a sua loja." />
       <Cartao id="empresa-passos" titulo={`${feitos} de ${passos.length} prontos`}>
         <ul className="space-y-2">
           {passos.map((p) => (
@@ -118,6 +154,7 @@ export function PrimeirosPassos({ aoIr }: { aoIr: (id: string) => void }) {
               <span className={p.feito ? "text-suave line-through" : ""}>{p.texto}</span>
               {!p.feito && p.id === "identidade" && <button className="ml-auto text-venus underline" onClick={() => aoIr("identidade")}>Criar</button>}
               {!p.feito && p.id === "dados" && <button className="ml-auto text-venus underline" onClick={() => aoIr("dados")}>Preencher</button>}
+              {!p.feito && p.id === "regras" && <button className="ml-auto text-venus underline" onClick={() => aoIr("regras")}>Cadastrar</button>}
               {!p.feito && p.id === "id" && <button className="ml-auto text-venus underline" onClick={() => window.dispatchEvent(new CustomEvent("venus:abrir", { detail: { tela: "ajustes", alvo: "conta" } }))}>Entrar</button>}
             </li>
           ))}
@@ -140,7 +177,7 @@ export function Historico() {
   const conversa = achadas.find((c) => c.id === aberta) ?? null;
   return (
     <>
-      <Titulo titulo="Histórico de conversas" descricao="Tudo o que você e a loja conversaram com a Vênus neste computador. Procure por assunto e continue de onde parou." />
+      <Titulo titulo="Histórico de conversas" descricao="Tudo o que você e a loja conversaram com a May neste computador. Procure por assunto e continue de onde parou." />
       <div className="mb-4 flex flex-wrap gap-2">
         <input type="search" className={`${campo} max-w-md flex-1`} placeholder="Buscar em todas as conversas…" aria-label="Buscar nas conversas" value={termo} onChange={(e) => { setTermo(e.target.value); setAberta(null); }} />
         {historico.length > 0 && (confirmar === "tudo"
@@ -149,7 +186,7 @@ export function Historico() {
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
         <ul className="flex flex-col gap-2" aria-label="Conversas">
-          {achadas.length === 0 && <Vazio>{termo ? `Nada encontrado para “${termo}”.` : "Ainda não há conversas. Fale com a Vênus no Chat."}</Vazio>}
+          {achadas.length === 0 && <Vazio>{termo ? `Nada encontrado para “${termo}”.` : "Ainda não há conversas. Fale com a May no Chat."}</Vazio>}
           {achadas.map((c) => {
             const r = resumirConversa(c);
             return (
@@ -205,7 +242,7 @@ export function IdeiasDePost() {
   });
   return (
     <>
-      <Titulo titulo="Ideias de post" descricao="Sugestões da Vênus para as próximas semanas, prontas para copiar e postar." />
+      <Titulo titulo="Ideias de post" descricao="Sugestões da May para as próximas semanas, prontas para copiar e postar." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button className={botaoPrimario} disabled={g.ocupado} onClick={async () => { const n = await gerar(6, []); if (n) setIdeias(n); }}>{g.ocupado ? "Criando…" : ideias.length ? "Gerar todas de novo" : "Gerar ideias agora"}</button>
         {ideias.length > 0 && <button className={botaoSuave} disabled={g.ocupado} onClick={async () => { const n = await gerar(3, []); if (n) mk.juntarIdeias(n); }}>Mais 3 ideias</button>}
@@ -231,7 +268,7 @@ export function IdeiasDePost() {
         })}
       </div>
       <PostsProgramados />
-      <p className="mt-4 text-xs text-suave">Para programar o post com foto e hora marcada, use o celular (Publicações → Posts no Instagram): o Instagram só aceita publicar pelo aplicativo conectado.</p>
+      <p className="mt-4 text-xs text-suave">Para publicar ou programar por aqui, use Posts no Instagram. Post com foto da galeria e story continuam no celular.</p>
     </>
   );
 }
@@ -308,7 +345,7 @@ export function StoriesDoDia() {
   const atuais = stories.dia === hoje() ? stories.itens : [];
   return (
     <>
-      <Titulo titulo="Stories do dia" descricao="A Vênus prepara o texto do story da manhã e o da tarde (com enquete). A arte e a publicação ficam no celular." />
+      <Titulo titulo="Stories do dia" descricao="A Mayvis AI prepara o texto do story da manhã e o da tarde (com enquete). A arte e a publicação ficam no celular." />
       <div className="mb-4 flex items-center gap-2">
         <button className={botaoPrimario} disabled={g.ocupado} onClick={async () => {
           const n = await g.rodar(async () => {
@@ -326,7 +363,7 @@ export function StoriesDoDia() {
         {atuais.map((s, k) => (
           <Cartao key={k} id={`story-${k}`} titulo={`${s.periodo === "manha" ? "Manhã" : "Tarde"}${s.titulo ? ` · ${s.titulo}` : ""}`}>
             <p className="whitespace-pre-wrap text-sm">{s.texto}</p>
-            {s.enquete && <p className="mt-2 rounded-xl bg-white/10 p-3 text-sm">📊 Enquete: {s.enquete}</p>}
+            {s.enquete && <p className="mt-2 rounded-xl bg-white/10 p-3 text-sm">Enquete: {s.enquete}</p>}
             <div className="mt-3 flex gap-2"><BotaoCopiar texto={s.texto} />{s.enquete && <BotaoCopiar texto={s.enquete} rotulo="Copiar enquete" />}</div>
           </Cartao>
         ))}
@@ -350,7 +387,7 @@ function StoriesDoCelularBloco() {
             <li key={k} className="rounded-xl bg-white/5 p-3">
               <span className="font-medium">{f.titulo || f.tipo}</span>
               <p className="whitespace-pre-wrap text-suave">{f.texto}</p>
-              {f.enquete && <p className="mt-1 text-xs">📊 {f.enquete}</p>}
+              {f.enquete && <p className="mt-1 text-xs">{f.enquete}</p>}
             </li>
           ))}
         </ul>
@@ -379,7 +416,7 @@ export function RespostasDoInstagram() {
   const todas = async () => { for (const m of modelosDaLoja(empresa)) if (!salvas[m.id]?.editada) await gerar(m.id); };
   return (
     <>
-      <Titulo titulo="Respostas do Instagram (Robô)" descricao="Respostas prontas para colar nas “Perguntas frequentes” (até 4) e nas “Respostas salvas” do Direct do Instagram." />
+      <Titulo titulo="Respostas do Instagram" descricao="Respostas prontas para colar nas “Perguntas frequentes” (até 4) e nas “Respostas salvas” do Direct do Instagram." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button className={botaoPrimario} disabled={fazendo !== null} onClick={() => void todas()}>{fazendo ? "Escrevendo…" : "Gerar todas"}</button>
         <Erro texto={erro} />
@@ -400,21 +437,6 @@ export function RespostasDoInstagram() {
           );
         })}
       </div>
-    </>
-  );
-}
-
-export function InstagramDaLoja() {
-  return (
-    <>
-      <Titulo titulo="Instagram da loja" />
-      <Cartao id="insta-conta" titulo="Conexão e publicação automática" descricao="A conexão com a conta do Instagram (token da Meta) e a publicação de posts e stories ficam no app do celular, em Publicações → Contas e respostas.">
-        <p className="text-sm text-suave">Aqui no Windows você cria as ideias, as legendas, os roteiros e as respostas e copia para postar. Nada se perde: o cadastro da loja é o mesmo nos dois.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a className={botaoSuave} href="https://www.instagram.com/" target="_blank" rel="noreferrer noopener">Abrir o Instagram ↗</a>
-          <a className={botaoSuave} href="https://business.facebook.com/latest/home" target="_blank" rel="noreferrer noopener">Meta Business Suite ↗</a>
-        </div>
-      </Cartao>
     </>
   );
 }

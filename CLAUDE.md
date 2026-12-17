@@ -1,4 +1,4 @@
-# Vênus (app Android) — notas para quem mexe no código
+# Mayvis AI (app Android) — notas para quem mexe no código
 
 ## Ao corrigir erros dos relatórios
 - Os relatórios chegam como issues "[Vênus] Relatório automático de erros" no GitHub.
@@ -30,8 +30,8 @@
 - Windows/web: `apresentacao/Apresentacao.tsx` + `dados.ts` (tour → permissões → termos; mudou o texto: suba `VERSAO_DOS_TERMOS`).
 - Função nova: acrescente ou ajuste um passo do tour. Permissão nova: explique o porquê ANTES de pedir.
 
-## Agenda de serviços e Meu site (páginas do servidor dentro do app)
-- A agenda (`/agenda/painel`) e o editor do site com logo (`/site/editor`) são páginas hospedadas no servidor (repositório `vetorial-servidor`, pastas `agenda/` e `meusite/`). No Android abrem em `TelaPaginaDoServidor.kt` (WebView em tela cheia, com galeria para fotos e download do logo pela `VenusAndroid`); no Windows/web, em `empresa/PaginaDoServidor.tsx` (iframe). Menu: Minha loja › Agenda de serviços / Meu site e logo.
+## Agenda de serviços e Criar meu site (páginas do servidor dentro do app)
+- A agenda (`/agenda/painel`) e o criador de sites (`/criar/`) são páginas hospedadas no servidor (repositório `vetorial-servidor`, pastas `agenda/`, `criador/` e `site/criar/`). Existe um único "Criar meu site"; os editores antigos (`/site/editor` e `/vitrine/`) só aparecem de dentro do criador para quem já tem site neles. No Android abrem em `TelaPaginaDoServidor.kt` (WebView em tela cheia, com galeria para fotos); no Windows/web, em `empresa/PaginaDoServidor.tsx` (iframe). Menu: Minha loja › Agenda de serviços / Criar meu site.
 - Aviso de nova marcação: `AgendaAvisos.kt` (roda no `VigiaDaLoja`, `GET /loja/agenda/novos`). Só liga depois que a pessoa abre a agenda a primeira vez.
 - Mudou rota ou regra lá? Confira o servidor.
 
@@ -70,3 +70,6 @@
 ## Manual do app (aparece no botão "Manual" do Painel Dev)
 - `MANUAL.md` na raiz explica o app: pastas, onde fica cada coisa, como voltar atrás. É público: só diz ONDE ficam as chaves, nunca os valores.
 - Mudança importante (função nova, pasta nova, arquivo que passa a mandar em algo, regra nova, decisão): acrescente uma linha NO TOPO da tabela "Movimentações importantes" do `MANUAL.md` (data, o que mudou, onde) e ajuste o trecho que ficou velho. Os últimos commits o Painel Dev já mostra sozinho; o manual guarda o que vale lembrar.
+
+## Nomes dos produtos (teste que barra nome antigo)
+- `venus-apps/teste/nomes.test.mjs` (o mesmo arquivo em todos os repositórios) reprova a publicação se um nome antigo aparecer em texto que a pessoa vê (Valeny, Vindexial, Vortexial, Vindex PDF, Vênus Vitrine, Hyperion, Valen Robô e o acento quebrado de PDFácil). Troca de nome nova = acrescente o par em `PROIBIDOS` em TODOS os repositórios. Exceção de verdade (pasta antiga a migrar, frase de teste) = uma linha com MOTIVO em `nomes.permitidos.json`. Novidades antigas já mostradas não contam.

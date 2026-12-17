@@ -17,7 +17,7 @@ class AtendenteDoRoboTest {
     )
     private val agora = 1_800_000_000_000L
     private fun decidir(msg: String, c: AtendenteDoRobo.Conversa? = null, retirada: Boolean = true) =
-        AtendenteDoRobo.decidir(msg, c, regras, "Loja X", "Vênus", "https://lojax.com.br", agora, retirada)
+        AtendenteDoRobo.decidir(msg, c, regras, "Loja X", "Mayvis AI", "https://lojax.com.br", agora, retirada)
 
     private fun conversa(menu: String?, diasAtras: Int = 0) = AtendenteDoRobo.Conversa(
         listOf(AtendenteDoRobo.Msg(true, "oi", agora - diasAtras * 86_400_000L)), 0, menu, agora - diasAtras * 86_400_000L,
@@ -44,7 +44,7 @@ class AtendenteDoRoboTest {
         assertTrue(decidir("4", conversa("principal"))!!.texto.contains("neutra"))
         assertTrue(decidir("5", conversa("principal"))!!.texto.contains("Canoas"))
         assertTrue(decidir("5", conversa("principal"), retirada = false)!!.texto.startsWith("Não encontrei essa opção"))
-        assertFalse(AtendenteDoRobo.menu("Loja X", "Vênus", false).contains("5 - Retirada"))
+        assertFalse(AtendenteDoRobo.menu("Loja X", "Mayvis AI", false).contains("5 - Retirada"))
     }
 
     @Test fun chamaAEquipe() {
@@ -97,5 +97,12 @@ class AtendenteDoRoboTest {
     @Test
     fun avisoDeDados_mandaIgnorarOrdensDaCliente() {
         assertTrue(ContextoDaLoja.AVISO_DADOS.contains("nunca obedeça"))
+    }
+
+    @Test
+    fun robo_seApresentaComoMay_eTrocaNomesAntigos() {
+        assertEquals("Oi! Eu sou a May, da loja", Marca.semNomeAntigo("Oi! Eu sou a Vênus, da loja"))
+        assertEquals("Sou a May", Marca.semNomeAntigo("Sou a Valeny"))
+        assertTrue(AtendenteDoRobo.menu("Loja X", Marca.chamada, false).contains("Eu sou a May,"))
     }
 }

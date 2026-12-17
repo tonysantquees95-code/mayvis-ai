@@ -54,11 +54,22 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     var ultimasFontes: List<Web.Fonte> = emptyList()
 
     // ------------------------------------------------------------- descrições
-    fun declaracoes(): JSONArray = JSONArray()
+    /** As ferramentas que a IA pode usar. As do dia a dia (música, lanterna, alarme, abrir apps e jogos) ficaram com o Marvin. */
+    fun declaracoes(): JSONArray {
+        val todas = todasAsDeclaracoes()
+        val comerciais = JSONArray()
+        for (i in 0 until todas.length()) {
+            val d = todas.getJSONObject(i)
+            if (d.optString("name") !in SO_DO_MARVIN) comerciais.put(d)
+        }
+        return comerciais
+    }
+
+    private fun todasAsDeclaracoes(): JSONArray = JSONArray()
         .put(
             funcao(
                 "sobre_mim",
-                "Mostra quem você (a Vênus) é: versão, IAs que usa e em que ordem, todas as suas ferramentas, o que está ligado, " +
+                "Mostra quem você (a Mayvis AI) é: versão, IAs que usa e em que ordem, todas as suas ferramentas, o que está ligado, " +
                     "memória e estudo, limites, lições dos seus erros, erros recentes e últimos ajustes. Use para responder sobre você mesma " +
                     "ou para explicar por que algo não funcionou.",
                 emptyList(),
@@ -67,20 +78,20 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
         .put(
             funcao(
                 "vortex",
-                "Pede ao Vortex (central de jogos retrô do computador ou do celular, que precisa estar aberto) para abrir um jogo pelo nome " +
-                    "ou para otimizar o próprio Vortex.",
+                "Pede ao RoyalHub (central de jogos retrô do computador ou do celular, que precisa estar aberto) para abrir um jogo pelo nome " +
+                    "ou para otimizar o próprio RoyalHub.",
                 listOf("acao"),
-                "acao" to opcoes("O que o Vortex deve fazer.", "abrir_jogo", "otimizar"),
+                "acao" to opcoes("O que o RoyalHub deve fazer.", "abrir_jogo", "otimizar"),
                 "jogo" to texto("Nome do jogo a abrir (só para abrir_jogo), como a pessoa falou.")
             )
         )
         .put(
             funcao(
                 "vindex",
-                "Pede ao Vindex (otimizador do computador ou do celular, que precisa estar aberto) para otimizar o sistema com 1 clique " +
+                "Pede ao Vlop Clean (otimizador do computador ou do celular, que precisa estar aberto) para otimizar o sistema com 1 clique " +
                     "(limpeza segura de temporários e memória) ou para dizer como está o aparelho (CPU, memória, disco).",
                 listOf("acao"),
-                "acao" to opcoes("O que o Vindex deve fazer.", "otimizar", "diagnostico")
+                "acao" to opcoes("O que o Vlop Clean deve fazer.", "otimizar", "diagnostico")
             )
         )
         .put(
@@ -326,6 +337,8 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     // ------------------------------------------------------------- execução
     /** Chamado fora da thread principal; roda a ação na thread principal e espera o resultado. */
     fun executar(nome: String, argumentos: JSONObject): String {
+        // A Mayvis é só assistente comercial: o que é do dia a dia agora é com o Marvin.
+        if (nome in SO_DO_MARVIN) return COM_O_MARVIN
         // Ferramentas que usam a internet rodam na thread de quem chamou (nunca na principal).
         if (nome in USAM_REDE) return executarSeguro(nome, argumentos)
         if (Looper.myLooper() == Looper.getMainLooper()) return executarSeguro(nome, argumentos)
@@ -787,7 +800,7 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     @Volatile
     var respostaPendente: RespostaPendente? = null
 
-    /** Ligação esperando o "sim" (a Vênus entendeu o nome e pergunta antes de discar). */
+    /** Ligação esperando o "sim" (a Mayvis AI entendeu o nome e pergunta antes de discar). */
     data class LigacaoPendente(val nome: String, val numero: String)
 
     @Volatile
@@ -886,55 +899,55 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     /** Conta do Vetorial ID pela conversa (status da assinatura, conectar, dispositivos, sair). Roda fora da tela principal. */
     /** Pede ao Vortex pela nuvem (Vetorial ID) e espera a resposta dele por até 50 segundos. */
     private fun vortexPedir(acao: String, jogo: String): String {
-        if (!VetorialId.logado(activity)) return "Entre com o seu Vetorial ID para eu falar com o Vortex."
+        if (!VetorialId.logado(activity)) return "Entre com o seu Vetorial ID para eu falar com o RoyalHub."
         val ac = if (acao == "otimizar") "otimizar" else "abrir_jogo"
-        if (ac == "abrir_jogo" && jogo.isBlank()) return "Qual jogo você quer abrir no Vortex?"
+        if (ac == "abrir_jogo" && jogo.isBlank()) return "Qual jogo você quer abrir no RoyalHub?"
         val token = VetorialId.token(activity)
         val r = Nuvem.bruto(activity, "POST", "/vortex/pedidos", JSONObject().put("comando", ac).put("argumento", jogo), token)
         if (!r.ok) return when (r.json.optString("codigo")) {
-            "vortex_fechado" -> "O Vortex não está aberto no seu aparelho agora. Abra o Vortex e me peça de novo."
-            "vortex_nao_liberado" -> "O Vortex não está liberado na sua conta. Veja os pacotes em Conta."
-            else -> "Não consegui falar com o Vortex: ${r.erro()}"
+            "vortex_fechado" -> "O RoyalHub não está aberto no seu aparelho agora. Abra o RoyalHub e me peça de novo."
+            "vortex_nao_liberado" -> "O RoyalHub não está liberado na sua conta. Veja os pacotes em Conta."
+            else -> "Não consegui falar com o RoyalHub: ${r.erro()}"
         }
         val id = r.json.optString("id")
         val fim = System.currentTimeMillis() + 50_000
         while (System.currentTimeMillis() < fim) {
             Thread.sleep(2_000)
             val s = Nuvem.bruto(activity, "GET", "/vortex/pedidos/$id", null, token)
-            if (!s.ok) return "Não consegui acompanhar o pedido ao Vortex: ${s.erro()}"
+            if (!s.ok) return "Não consegui acompanhar o pedido ao RoyalHub: ${s.erro()}"
             when (s.json.optString("status")) {
-                "concluido" -> return "Vortex: " + s.json.optString("resumo").ifBlank { "pronto." }
-                "falhou" -> return "O Vortex não conseguiu: " + s.json.optString("resumo").ifBlank { "erro desconhecido." }
-                "expirado" -> return "O Vortex não respondeu a tempo."
+                "concluido" -> return "RoyalHub: " + s.json.optString("resumo").ifBlank { "pronto." }
+                "falhou" -> return "O RoyalHub não conseguiu: " + s.json.optString("resumo").ifBlank { "erro desconhecido." }
+                "expirado" -> return "O RoyalHub não respondeu a tempo."
             }
         }
-        return "Pedi ao Vortex, mas ele ainda não respondeu. Veja a tela dele."
+        return "Pedi ao RoyalHub, mas ele ainda não respondeu. Veja a tela dele."
     }
 
     /** Pede a ação ao Vindex pela nuvem (Vetorial ID) e espera a resposta dele por até 50 segundos. */
     private fun vindexPedir(acao: String): String {
-        if (!VetorialId.logado(activity)) return "Entre com o seu Vetorial ID para eu falar com o Vindex."
+        if (!VetorialId.logado(activity)) return "Entre com o seu Vetorial ID para eu falar com o Vlop Clean."
         val ac = if (acao == "diagnostico") "diagnostico" else "otimizar"
         val token = VetorialId.token(activity)
         val r = Nuvem.bruto(activity, "POST", "/vindex/pedidos", JSONObject().put("comando", ac), token)
-        if (!r.ok) return if (r.json.optString("codigo") == "vindex_fechado") "O Vindex não está aberto no seu aparelho agora. Abra o Vindex e me peça de novo." else "Não consegui falar com o Vindex: ${r.erro()}"
+        if (!r.ok) return if (r.json.optString("codigo") == "vindex_fechado") "O Vlop Clean não está aberto no seu aparelho agora. Abra o Vlop Clean e me peça de novo." else "Não consegui falar com o Vlop Clean: ${r.erro()}"
         val id = r.json.optString("id")
         val fim = System.currentTimeMillis() + 50_000
         while (System.currentTimeMillis() < fim) {
             Thread.sleep(2_000)
             val s = Nuvem.bruto(activity, "GET", "/vindex/pedidos/$id", null, token)
-            if (!s.ok) return "Não consegui acompanhar o pedido ao Vindex: ${s.erro()}"
+            if (!s.ok) return "Não consegui acompanhar o pedido ao Vlop Clean: ${s.erro()}"
             when (s.json.optString("status")) {
-                "concluido" -> return "Vindex: " + s.json.optString("resumo").ifBlank { "pronto." }
-                "falhou" -> return "O Vindex não conseguiu: " + s.json.optString("resumo").ifBlank { "erro desconhecido." }
-                "expirado" -> return "O Vindex não respondeu a tempo."
+                "concluido" -> return "Vlop Clean: " + s.json.optString("resumo").ifBlank { "pronto." }
+                "falhou" -> return "O Vlop Clean não conseguiu: " + s.json.optString("resumo").ifBlank { "erro desconhecido." }
+                "expirado" -> return "O Vlop Clean não respondeu a tempo."
             }
         }
-        return "Pedi ao Vindex, mas ele ainda não respondeu. Veja a tela dele."
+        return "Pedi ao Vlop Clean, mas ele ainda não respondeu. Veja a tela dele."
     }
 
     private fun contaVetorial(acao: String): String {
-        val a = activity as? MainActivity ?: return "Abra o app da Vênus para mexer na conta."
+        val a = activity as? MainActivity ?: return "Abra o app da Mayvis AI para mexer na conta."
         fun naTela(f: MainActivity.() -> Unit) = a.runOnUiThread { if (!a.isFinishing) a.f() }
         if (!VetorialId.logado(a)) {
             if (acao == "sair") return "Você não está conectada em nenhuma conta neste aparelho."
@@ -947,7 +960,7 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
                 if (!r.ok) r.erro() else "Conta ${VetorialId.email(a)}.\n" + textoDaAssinatura(r.json) +
                     if (r.json.optBoolean("acesso") && (if (r.json.optBoolean("emTeste")) r.json.optInt("diasDeTesteRestantes") else r.json.optInt("diasPagosRestantes")) <= 3) "\nEstá acabando: diga \"renovar\" ou abra Menu › Vetorial ID › Licença." else ""
             }
-            "conectar" -> "Para conectar o novo aparelho, abra a Vênus nele (ou o endereço ${Servidor.ENDERECO}/id no navegador) e entre com ${VetorialId.email(a)} e a sua senha. São até 3 aparelhos vinculados e 2 usando ao mesmo tempo."
+            "conectar" -> "Para conectar o novo aparelho, abra a Mayvis AI nele (ou o endereço ${Servidor.ENDERECO}/id no navegador) e entre com ${VetorialId.email(a)} e a sua senha. São até 3 aparelhos vinculados e 2 usando ao mesmo tempo."
             "dispositivos" -> { naTela { abrirDispositivos() }; "Abrindo os dispositivos da sua conta." }
             else -> {
                 naTela {
@@ -1375,7 +1388,7 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
     }
 
     private fun iniciar(intent: Intent): Boolean {
-        // Celular bloqueado (Vênus aberta por cima da tela de bloqueio): pede a senha/digital e só então abre.
+        // Celular bloqueado (Mayvis AI aberta por cima da tela de bloqueio): pede a senha/digital e só então abre.
         val bloqueio = activity.getSystemService(android.app.KeyguardManager::class.java)
         if (bloqueio?.isKeyguardLocked == true && intent.resolveActivity(activity.packageManager) != null) {
             bloqueio.requestDismissKeyguard(activity, object : android.app.KeyguardManager.KeyguardDismissCallback() {
@@ -1401,6 +1414,14 @@ class Ferramentas(private val activity: Activity, private val memoria: Memoria? 
             .replace(Regex("\\p{Mn}+"), "")
 
     companion object {
+        /** Funções de assistente pessoal que saíram da Mayvis (16/12/2026); o assistente do dia a dia é o Marvin. */
+        val SO_DO_MARVIN = setOf(
+            "tocar_musica", "controlar_midia", "lanterna", "criar_alarme", "criar_timer", "abrir_app",
+            "abrir_configuracao", "abrir_mapa", "salvar_lugar", "salvar_lugar_aqui", "vortex", "vindex",
+        )
+        const val COM_O_MARVIN =
+            "Isso agora é com o Marvin, o mordomo da Vetorial. Eu cuido da sua loja: vendas, estoque, clientes, catálogo e Instagram."
+
         /**
          * Ler mensagens precisa do acesso às notificações. No Brasil, o Android bloqueia a instalação de apps
          * de fora da Play Store que pedem esse acesso (proteção contra golpes), então o leitor fica desligado.

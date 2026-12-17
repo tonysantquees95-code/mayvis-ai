@@ -296,9 +296,9 @@ internal fun MainActivity.ajustarVoz() {
 }
 
 internal fun MainActivity.descricaoVozOffline(): String = progressoVozOffline ?: if (ModeloDeVoz.pronto(this)) {
-    "Instalada. O microfone fica aberto direto, só com o pontinho verde, sem o ícone piscando. Toque para remover."
+    "Instalada. Diga \"chega\", \"espera\" ou \"silêncio\" enquanto ela fala e ela se cala. Toque para remover."
 } else {
-    "Toque para baixar (31 MB, uma vez só). Sem ela, o ícone do microfone fica piscando na barra de status enquanto a ${Marca.nome} espera a frase."
+    "Toque para baixar (31 MB, uma vez só). Com ela, você interrompe a fala da ${Marca.nome} falando, sem precisar tocar no orbe."
 }
 
 internal fun MainActivity.tratarVozOffline() {
@@ -360,7 +360,7 @@ internal fun MainActivity.oferecerVozOffline(forcar: Boolean = false) {
     CaixaBuilder(this)
         .setTitle("Microfone sem piscar")
         .setMessage(
-            "Para esperar \"Ei ${Marca.nome}\", ela liga e desliga o microfone o tempo todo, e o ícone fica piscando ao lado da bateria. " +
+            "Para esperar \"Ei ${Marca.chamada}\", ela liga e desliga o microfone o tempo todo, e o ícone fica piscando ao lado da bateria. " +
                 "Com a voz offline (31 MB, baixa uma vez só), o microfone fica aberto direto: só o pontinho verde, sem piscar, e funciona até sem internet."
         )
         .setPositiveButton("Baixar agora") { _, _ -> baixarVozOffline() }

@@ -11,7 +11,7 @@ import java.util.Locale
 
 /**
  * Central da loja: canais de venda com estoque único, painel ao vivo, auditoria, vitrine e links curtos, marketing
- * e assinatura. Tudo conversa com o servidor da Vênus (Nuvem.kt); o token da loja fica só neste celular.
+ * e assinatura. Tudo conversa com o servidor da Mayvis AI (Nuvem.kt); o token da loja fica só neste celular.
  */
 
 internal fun JSONArray?.lista(): List<JSONObject> =
@@ -82,36 +82,27 @@ private fun MainActivity.montarCentral(resumo: ResumoDaLoja?) {
     val publicados = resumo?.publicados ?: 0
     val erroDaVitrine = resumo?.erro?.let { " ($it)" } ?: ""
     val situacao = when {
-        !ferramentas.loja.conectada -> if (comSite) "O site ainda não está conectado à Vênus: toque para conectar (Plataforma da loja)." else "Sem site: o catálogo fica aqui na Vênus e a vitrine é a sua página."
+        !ferramentas.loja.conectada -> if (comSite) "O site ainda não está conectado à Mayvis AI: toque para conectar (Plataforma da loja)." else "Sem site: o catálogo fica aqui na Mayvis AI e a vitrine é a sua página."
         lidos == null -> "Não consegui ler o catálogo agora$erroDaVitrine."
         comSite -> "Site ${Perfil.site.removePrefix("https://")} conectado · $lidos produtos lidos."
-        else -> "Catálogo da Vênus · $lidos produtos."
+        else -> "Catálogo da Mayvis AI · $lidos produtos."
     }
     val vitrine = resumo?.vitrineUrl
     val s = listOf(
         TelaDeAjustes.Secao(
             "Minha loja · ${Perfil.loja}", listOf(
                 TelaDeAjustes.Ajuste("Caixa", { "Venda rápida de balcão: toque nos produtos e receba no Pix, dinheiro ou cartão. Baixa o estoque e entra nos relatórios." }) { abrirCaixa() },
-                TelaDeAjustes.Ajuste("Sua loja hoje", { "O que a Vênus atendeu e quanto a loja vendeu, hoje e nos últimos 7 dias." }) { abrirSuaLojaHoje() },
+                TelaDeAjustes.Ajuste("Sua loja hoje", { "O que a Mayvis AI atendeu e quanto a loja vendeu, hoje e nos últimos 7 dias." }) { abrirSuaLojaHoje() },
                 TelaDeAjustes.Ajuste("Perfil da loja", { Perfil.resumo() + " · " + Perfil.ramo }) { editarPerfil() },
                 TelaDeAjustes.Ajuste(if (comSite) "Site e catálogo" else "Catálogo da loja", { situacao }) { if (ferramentas.loja.conectada) abrirCatalogo() else escolherPlataforma() },
                 TelaDeAjustes.Ajuste("Vitrine online", {
                     if (vitrine == null) "Não consegui publicar a vitrine agora$erroDaVitrine. Toque para tentar de novo."
                     else "${vitrine.removePrefix("https://")} · $publicados produtos publicados com o seu nome e a sua cor."
                 }) { if (vitrine == null) abrirCentral() else try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(vitrine))) } catch (e: Exception) { aviso("Não achei um navegador.") } },
-                TelaDeAjustes.Ajuste("Painel ao vivo", { "Faturamento, taxas e auditoria atualizando sozinhos, aqui dentro da Vênus." }) { abrirPainelDentro() },
+                TelaDeAjustes.Ajuste("Painel ao vivo", { "Faturamento, taxas e auditoria atualizando sozinhos, aqui dentro da Mayvis AI." }) { abrirPainelDentro() },
                 TelaDeAjustes.Ajuste("Agenda de serviços", { "Para salão, barbearia e quem atende com hora marcada: o cliente escolhe o serviço e o horário, e você e a equipe veem tudo num link." }) { abrirPaginaDoServidor("Agenda", "/agenda/painel", aoAbrir = { AgendaAvisos.ativar(this) }) },
-                TelaDeAjustes.Ajuste("Meu site e logo", { "Crie o site do seu negócio e escolha um logo personalizado, com serviços, fotos e botão de agendar." }) { abrirPaginaDoServidor("Meu site", "/site/editor") },
+                TelaDeAjustes.Ajuste("Criar meu site", { "Escolha um dos 5 modelos, deixe com a sua cara e publique. Já tem site ou loja? Continue com o seu, ligado à Mayvis AI." }) { abrirPaginaDoServidor("Criar meu site", "/criar/") },
                 TelaDeAjustes.Ajuste("Recibos e etiquetas", { "Recibo, notinha e etiqueta de envio dos seus pedidos, com o logo da loja. Sem valor fiscal." }) { abrirDocumentos() },
-            )
-        ),
-        TelaDeAjustes.Secao(
-            "Vênus Vitrine", listOf(
-                TelaDeAjustes.Ajuste("Criar meu site", { "Assistente em 6 passos: logo, formato, serviços, fotos e publicação, com prévia ao vivo." }) { abrirPaginaDoServidor("Vênus Vitrine", "/vitrine/", extra = "&app=venus") },
-                TelaDeAjustes.Ajuste("Link curto e QR code", { "Encurte um endereço e gere o QR code para balcão, vitrine e cartão." }) { abrirPaginaDoServidor("Link curto e QR", "/vitrine/", extra = "&app=venus&ir=ferramentas&aba=link") },
-                TelaDeAjustes.Ajuste("Panfleto grátis", { "Panfleto pronto para imprimir ou postar, com o QR do seu WhatsApp." }) { abrirPaginaDoServidor("Panfleto", "/vitrine/", extra = "&app=venus&ir=ferramentas&aba=panfleto") },
-                TelaDeAjustes.Ajuste("Logo grátis", { "48 modelos prontos e o editor para personalizar do seu jeito." }) { abrirPaginaDoServidor("Logo", "/vitrine/", extra = "&app=venus&ir=ferramentas&aba=logo") },
-                TelaDeAjustes.Ajuste("Catálogo com pedido no WhatsApp", { "Catálogo online em que o cliente monta o pedido e manda pelo WhatsApp." }) { abrirPaginaDoServidor("Catálogo", "/vitrine/", extra = "&app=venus&ir=ferramentas&aba=catalogo") },
             )
         ),
         TelaDeAjustes.Secao(
@@ -147,7 +138,7 @@ private fun MainActivity.montarCentral(resumo: ResumoDaLoja?) {
         ),
         TelaDeAjustes.Secao(
             "Plano", listOf(
-                TelaDeAjustes.Ajuste("Assinatura Plano Fundadores", { "R\$ 49,90 por mês, com 7 dias grátis. Cobrança mensal automática pelo Mercado Pago da Vênus: você não precisa informar nenhuma chave." }) { abrirAssinatura() },
+                TelaDeAjustes.Ajuste("Assinatura Plano Fundadores", { "R\$ 49,90 por mês, com 7 dias grátis. Cobrança mensal automática pelo Mercado Pago da Mayvis AI: você não precisa informar nenhuma chave." }) { abrirAssinatura() },
             )
         ),
     )
@@ -174,9 +165,9 @@ internal fun MainActivity.abrirCanais(anterior: TelaDeAjustes? = null) {
         }
         val conectar = mutableListOf<TelaDeAjustes.Ajuste>()
         if (canais.size < 3) {
-            conectar += TelaDeAjustes.Ajuste("Conectar Nuvemshop", { "Você autoriza no navegador e volta para a Vênus." }) { conectarPeloNavegador("nuvemshop") }
-            conectar += TelaDeAjustes.Ajuste("Conectar Mercado Livre", { "Você autoriza no navegador e volta para a Vênus." }) { conectarPeloNavegador("mercadolivre") }
-            conectar += TelaDeAjustes.Ajuste("Conectar outro site (com chave de API)", { "Só para lojas que têm a API simples da Vênus. Se o seu site já entra com e-mail e senha de administrador, use Menu › Conectar à loja." }) { conectarSiteProprio(tela) }
+            conectar += TelaDeAjustes.Ajuste("Conectar Nuvemshop", { "Você autoriza no navegador e volta para a Mayvis AI." }) { conectarPeloNavegador("nuvemshop") }
+            conectar += TelaDeAjustes.Ajuste("Conectar Mercado Livre", { "Você autoriza no navegador e volta para a Mayvis AI." }) { conectarPeloNavegador("mercadolivre") }
+            conectar += TelaDeAjustes.Ajuste("Conectar outro site (com chave de API)", { "Só para lojas que têm a API simples da Mayvis AI. Se o seu site já entra com e-mail e senha de administrador, use Menu › Conectar à loja." }) { conectarSiteProprio(tela) }
         } else {
             conectar += TelaDeAjustes.Ajuste("Limite de 3 canais atingido", { "Desconecte um canal para conectar outro." }) { }
         }
