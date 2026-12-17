@@ -25,6 +25,7 @@ Uma linha por mudança que valha lembrar (a mais nova em cima). O Painel Dev tam
 
 | Data | O que mudou | Onde |
 | --- | --- | --- |
+| 2026-12-17 | Apagado o código antigo de chamada por voz e gesto (`Despertador`, `VigiliaService`, `ModeloDeVoz`, `GestoTorcer`), a biblioteca Vosk e o fluxo `modelo-voz.yml`. O vocabulário de música passou para o `Cerebro.kt`; para voltar atrás, reverter o commit | app Android |
 | 2026-12-17 | Saiu a interrupção por voz (o assistente pessoal é o Marvin): para interromper, toca-se no orbe; o modelo de voz baixado é apagado. O código antigo de chamada por voz ainda está no projeto, desligado | `MainActivity.kt`, `TelaMenu.kt` |
 | 2026-12-14 | Orbe grande saiu da tela de conversa (pedido do Toni, padrão dos apps de IA): virou o emblema redondo de 46 dp no topo, no centro (`emblema`, toque = falar); o status virou pílula acima da caixa de texto com o selo (`pilula`, `mostrarPilula`, mínimo 1,5 s; avisos parados por 5 s). Com a pílula, o balão de três pontinhos não aparece (o pop-up mantém). Web/Windows/Mac: o mesmo no `ChatPanel` (emblema no centro do cabeçalho, pílula acima do formulário). Pop-up de voz e Ajustes mantêm o orbe | `MainActivity.kt`, `ChatPanel.tsx` |
 | 2026-12-14 | Selo de "trabalhando" mais visível: 22 dp no Android, pontos maiores (web e Android), aparece também enquanto ela fala e fica no mínimo 1,5 s (`SELO_TEMPO_MINIMO`) | `SeloTrabalhando.kt`, `MainActivity.kt`, `SeloTrabalhando.tsx` |

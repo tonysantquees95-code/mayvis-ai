@@ -93,43 +93,7 @@ class MusicaEGestoTest {
 
     @Test fun vocabularioTemOsNumerosEOsComandos() {
         for (w in listOf("volume", "próxima", "pula", "dez", "cinquenta", "cem", "cento", "vênus")) {
-            assertTrue("\"$w\" falta na lista", w in Despertador.FRASES_MUSICA)
-        }
-    }
-
-    @Test fun torcerOPulsoDuasVezes() {
-        val d = GestoTorcer.Detector()
-        var t = 1000L
-        // ida e volta, duas vezes
-        val giros = listOf(6f, -6f, 6f, -6f)
-        var disparou = false
-        for (y in giros) {
-            repeat(3) { disparou = d.amostra(0.5f, y, 0.3f, t) || disparou; t += 20 }
-            repeat(5) { d.amostra(0f, 0f, 0f, t); t += 20 }
-        }
-        assertTrue(disparou)
-    }
-
-    @Test fun naoDisparaAndandoOuComUmGiroSo() {
-        val d = GestoTorcer.Detector()
-        var t = 1000L
-        // um giro só, ida e volta
-        assertFalse(d.amostra(0f, 6f, 0f, t))
-        t += 300
-        assertFalse(d.amostra(0f, -6f, 0f, t))
-        // movimentos fracos ou em outro eixo (balançar a mão andando)
-        t += 300
-        for (i in 0 until 50) {
-            assertFalse(d.amostra(if (i % 2 == 0) 7f else -7f, 2f, 1f, t))
-            assertFalse(d.amostra(0f, if (i % 2 == 0) 3f else -3f, 0f, t + 10))
-            t += 100
-        }
-        // giros muito espaçados (mais de 1,5 s) não contam juntos
-        val e = GestoTorcer.Detector()
-        var u = 0L
-        for (y in listOf(6f, -6f, 6f, -6f)) {
-            assertFalse(e.amostra(0f, y, 0f, u))
-            u += 800
+            assertTrue("\"$w\" falta na lista", w in Cerebro.FRASES_MUSICA)
         }
     }
 

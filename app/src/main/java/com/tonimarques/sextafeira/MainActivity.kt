@@ -45,7 +45,7 @@ import java.util.Locale
 
 open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
-    internal enum class Escuta { NADA, VIGILIA, COMANDO }
+    internal enum class Escuta { NADA, COMANDO }
 
     internal lateinit var orbe: Orbe
     internal lateinit var titulo: TextView
@@ -128,8 +128,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal val memoria by lazy { Memoria(this) }
 
     internal val prefs by lazy { getSharedPreferences("config", Context.MODE_PRIVATE) }
-    internal val tarefaVigilia = Runnable { iniciarVigilia() }
-    internal var despertador: Despertador? = null
     /** Até quando continuar tentando ouvir depois que ela fala (o reconhecedor desiste rápido no silêncio). */
     internal var escutaAte = 0L
     /** O último pedido e a ação feita, para anotar quando você diz "não foi isso". */
@@ -148,11 +146,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             startActivity(Intent(this, TravaActivity::class.java))
             finish()
             return
-        }
-        // A Mayvis só abre pelo app agora: desliga a escuta antiga e o gesto de quem tinha ligado, e para o serviço.
-        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(PREF_VIGILIA, false) || prefs.getBoolean(VigiliaService.PREF_GESTO, false)) {
-            prefs.edit().putBoolean(PREF_FUNDO, false).putBoolean(PREF_VIGILIA, false).putBoolean(VigiliaService.PREF_GESTO, false).apply()
-            try { VigiliaService.parar(this) } catch (e: Exception) { }
         }
         ferramentas = Ferramentas(this, memoria)
         // A busca no Google roda numa thread de fundo, chamada pela ferramenta buscar_na_internet.
@@ -222,8 +215,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // a saudação só aparece numa conversa nova (não embaixo das mensagens de uma conversa em andamento)
         if (mensagens.childCount == antes) mensagemInicial()?.let { adicionarMensagem(it, false, salvar = false) }
         tratarIntent(intent)
-        // A interrupção por voz saiu: apaga o modelo de voz offline que tinha sido baixado.
-        if (javaClass == MainActivity::class.java && ModeloDeVoz.pronto(this)) Thread { ModeloDeVoz.apagar(this) }.start()
+        // A chamada e a interrupção por voz saíram: apaga o modelo offline que tenha ficado no aparelho.
+        if (javaClass == MainActivity::class.java) Thread { listOf("voz-pt", "voz-pt.tmp").forEach { java.io.File(filesDir, it).deleteRecursively() } }.start()
         if (javaClass == MainActivity::class.java) principal.postDelayed({ procurarAtualizacao(manual = false) }, 4000)
         if (javaClass == MainActivity::class.java) principal.postDelayed({ resumirConversasAntigas() }, 8000)
         if (javaClass == MainActivity::class.java) principal.postDelayed({ enviarRelatorioDeErros(manual = false) }, 12_000)
@@ -276,14 +269,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // pedidos da página Publicações do site (Natália): confere ao abrir e mantém o alarme de 2 minutos
         PedidosDoSite.conferirEmSegundoPlano(this, forcar = true)
         Cobranca.conferirEmSegundoPlano(this)
-        VigiliaService.pausarPorTela(true)
-        VigiliaService.aoGestoNaTela = {
-            if (!ocupado && escuta != Escuta.COMANDO) {
-                ultimaFoiVoz = true
-                ouvirComando()
-            }
-        }
-        iniciarEscutaDeFundoSePreciso()
         atualizarConhecimentoSePreciso()
         // o que aconteceu com os posts programados enquanto o app estava fechado
         Postagens.novidades(this).forEach { adicionarMensagem(it, false) }
@@ -296,14 +281,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         mostrarPainelDoDia()
         orbe.invalidate()
-        if (vigiliaLigada()) {
-            if (temMicrofone()) {
-                agendarVigilia(700)
-            } else if (!prefs.getBoolean(PREF_PEDIU_MIC, false)) {
-                prefs.edit().putBoolean(PREF_PEDIU_MIC, true).apply()
-                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PEDIDO_MICROFONE)
-            }
-        }
         mudarEstadoOcioso()
     }
 
@@ -314,11 +291,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         escutaAte = 0L
         principal.removeCallbacks(apagarTela)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        VigiliaService.aoGestoNaTela = null
         liberarFoco()
-        VigiliaService.pausarPorTela(false)
-        principal.removeCallbacks(tarefaVigilia)
-        despertador?.parar()
         if (escuta != Escuta.NADA) {
             escuta = Escuta.NADA
             reconhecedor?.cancel()
@@ -379,7 +352,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (travada) { super.onDestroy(); return }
         if (javaClass == MainActivity::class.java && isFinishing) sessaoViva = false
         principal.removeCallbacksAndMessages(null)
-        despertador?.parar()
         tts?.shutdown()
         tocador?.release()
         tocador = null
@@ -389,10 +361,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     internal open fun mensagemInicial(): String? = "Olá! Toque no orbe para falar ou digite abaixo."
 
-    /** Quando a conversa termina e não há mais nada a ouvir. Na tela principal, volta a esperar a ativação. */
-    internal open fun aoFicarOcioso() {
-        agendarVigilia(500)
-    }
+    /** Quando a conversa termina e não há mais nada a ouvir (o pop-up fecha; a tela principal fica em repouso). */
+    internal open fun aoFicarOcioso() {}
 
     /** Terminou a conversa: devolve o som para o app de música e segue o que cada tela faz quando fica ociosa. */
     internal fun ficarOcioso() {
@@ -1019,7 +989,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             aplicarPilula(trabalhando = estado != Orbe.Estado.OUVINDO, mostrar = true)
             return
         }
-        val aviso = texto.isNotBlank() && texto != STATUS_PADRAO && texto != STATUS_VIGILIA
+        val aviso = texto.isNotBlank() && texto != STATUS_PADRAO
         val falta = SELO_TEMPO_MINIMO - (android.os.SystemClock.uptimeMillis() - pilulaDesde)
         when {
             aviso -> { aplicarPilula(false, mostrar = true); principal.postDelayed(esconderPilula, AVISO_NA_PILULA) }
@@ -1037,7 +1007,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     internal fun mudarEstadoOcioso() {
-        mudarEstado(Orbe.Estado.OCIOSO, if (vigiliaLigada() && temMicrofone()) STATUS_VIGILIA else STATUS_PADRAO)
+        mudarEstado(Orbe.Estado.OCIOSO, STATUS_PADRAO)
     }
 
     // ---------------------------------------------------------------- conversa
@@ -1063,7 +1033,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             enviarComAnexos(Cerebro.restoDepoisDaAtivacao(entrada) ?: entrada)
             return
         }
-        pararVigilia()
         respostaAtrasada = 0
         Tempos.comecar()
         var pedido = entrada
@@ -1944,7 +1913,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val falaLigada = forcar || prefs.getBoolean(PREF_FALAR, true)
-        pararVigilia()
         if (!ttsPronto && falaLigada && tts != null) {
             // A voz ainda está carregando (app acabou de abrir): fala assim que ficar pronta.
             falaPendente = texto
@@ -2045,7 +2013,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         principal.postDelayed({ if (!ocupado && escuta == Escuta.NADA && !falando) ouvirComando() }, 300)
     }
 
-    /** Depois de responder: volta a ouvir (conversa) ou volta a esperar "Ei Valen". */
+    /** Depois de responder: volta a ouvir (conversa) ou fica em repouso. */
     internal fun aposFala() {
         falando = false
         // terminou a leitura pedida pelo botão "Ouvir": o botão volta ao normal e ela não reabre o microfone sozinha
@@ -2066,12 +2034,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     // ------------------------------------------------------- escuta (microfone)
-    /**
-     * A Mayvis AI não tem mais chamada por voz ("Ei May"): ela é a assistente comercial, e quem tem palavra de chamada
-     * é o Marvin, o mordomo da suíte ("Ei Marvin"). Ela abre tocando no orbe, pelo gesto ou segurando o botão.
-     */
-    internal open fun vigiliaLigada() = false
-
     internal fun temMicrofone() =
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -2092,68 +2054,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
         .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
 
-    internal fun agendarVigilia(atraso: Long) {
-        principal.removeCallbacks(tarefaVigilia)
-        principal.postDelayed(tarefaVigilia, atraso)
-    }
-
-    /** Fica ouvindo em silêncio, esperando "Ei Valen". Só com o app aberto na tela. */
-    internal fun iniciarVigilia() {
-        if (!vigiliaLigada() || !naTela || ocupado || falando || escuta != Escuta.NADA || !temMicrofone()) return
-        // Voz offline instalada: microfone aberto direto, sem o ícone piscando na barra de status.
-        if (ModeloDeVoz.pronto(this)) {
-            val d = despertador ?: Despertador(
-                this,
-                aoOuvir = { resto ->
-                    if (escuta == Escuta.VIGILIA) {
-                        escuta = Escuta.NADA
-                        errosSeguidos = 0
-                        if (resto.isBlank()) ativar()
-                        else {
-                            // "Ei Valen, toca pagode": o pedido já veio na mesma frase, não precisa repetir
-                            Som.ativacao()
-                            orbe.pulsar()
-                            ultimaFoiVoz = true
-                            processar(resto)
-                        }
-                    }
-                },
-                aoFalhar = {
-                    if (escuta == Escuta.VIGILIA) {
-                        escuta = Escuta.NADA
-                        agendarVigilia(4000)
-                    }
-                },
-                aoComando = { acao -> mostrarNota("♪ " + Midia.executar(this, acao)) },
-                modoMusicaLigado = { prefs.getBoolean(VigiliaService.PREF_MUSICA, true) },
-                acionarPeloNome = { prefs.getBoolean(VigiliaService.PREF_NOME, true) },
-            ).also { despertador = it }
-            if (d.iniciar()) {
-                escuta = Escuta.VIGILIA
-                mudarEstadoOcioso()
-                return
-            }
-        }
-        val r = obterReconhecedor() ?: return
-        escuta = Escuta.VIGILIA
-        mudarEstadoOcioso()
-        try {
-            r.startListening(intentDeEscuta())
-        } catch (e: Exception) {
-            escuta = Escuta.NADA
-            agendarVigilia(3000)
-        }
-    }
-
-    internal fun pararVigilia() {
-        principal.removeCallbacks(tarefaVigilia)
-        despertador?.parar()
-        if (escuta == Escuta.VIGILIA) {
-            escuta = Escuta.NADA
-            reconhecedor?.cancel()
-        }
-    }
-
     internal fun alternarEscuta() {
         when (escuta) {
             Escuta.COMANDO -> {
@@ -2170,7 +2070,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     internal fun ouvirComando() {
         if (ocupado || escuta == Escuta.COMANDO) return
-        pararVigilia()
         pararFala()
         falando = false
         forcarEscuta = false
@@ -2224,15 +2123,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (texto.isNullOrBlank()) return
             when (escuta) {
                 Escuta.COMANDO -> mostrarParcial(texto)
-                Escuta.VIGILIA -> {
-                    // Responde rápido: "Ei Valen" já reconhecido antes de terminar a frase.
-                    if (restoDepoisDaAtivacao(texto)?.isBlank() == true) {
-                        escuta = Escuta.NADA
-                        reconhecedor?.cancel()
-                        errosSeguidos = 0
-                        ativar()
-                    }
-                }
                 Escuta.NADA -> {}
             }
         }
@@ -2243,17 +2133,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             escuta = Escuta.NADA
             errosSeguidos = 0
             when (modo) {
-                Escuta.VIGILIA -> {
-                    val resto = restoDepoisDaAtivacao(texto)
-                    when {
-                        resto == null -> agendarVigilia(250)
-                        resto.isBlank() -> ativar()
-                        else -> {
-                            ultimaFoiVoz = true
-                            processar(resto)
-                        }
-                    }
-                }
                 Escuta.COMANDO -> {
                     mostrarParcial("")
                     mudarEstadoOcioso()
@@ -2273,21 +2152,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val modo = escuta
             escuta = Escuta.NADA
             when (modo) {
-                Escuta.VIGILIA -> {
-                    errosSeguidos++
-                    val atraso = when (error) {
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> return
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 1200L
-                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> 5000L
-                        SpeechRecognizer.ERROR_CLIENT -> {
-                            reconhecedor?.destroy()
-                            reconhecedor = null
-                            900L
-                        }
-                        else -> 250L
-                    }
-                    agendarVigilia(if (errosSeguidos > 8) 6000L else atraso)
-                }
                 Escuta.COMANDO -> {
                     mostrarParcial("")
                     // Ainda dentro da janela de conversa: o reconhecedor desistiu cedo, então tenta de novo
@@ -2380,7 +2244,7 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (requestCode != PEDIDO_MICROFONE) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            if (ouvirAposPermissao) ouvirComando() else agendarVigilia(500)
+            if (ouvirAposPermissao) ouvirComando()
         } else {
             mudarEstado(Orbe.Estado.OCIOSO, "SEM PERMISSÃO DO MICROFONE")
         }
@@ -2389,14 +2253,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     // ---------------------------------------------------------------- ajustes
     internal var ajustes: TelaDeAjustes? = null
-    internal var progressoVozOffline: String? = null
-
-    // ------------------------------------------------ app fechado e pop-up
-    internal fun podeSobrepor() = Settings.canDrawOverlays(this)
-
-    internal fun iniciarEscutaDeFundoSePreciso() {
-        // Nada mais chama a Mayvis de fora do app (escuta, gesto e botão saíram): o serviço não liga.
-    }
 
     // ----------------------------------------------------------- cadastro de produto
     internal var fotoDaCamera: Uri? = null
@@ -2611,14 +2467,14 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         internal const val ID_AMOSTRA = "amostra"
         internal const val MODELO_PADRAO = "gemini-flash-latest"
         internal const val STATUS_PADRAO = "TOQUE NO ORBE PARA FALAR"
-        internal val STATUS_VIGILIA = "DIGA “EI VALEN”"
 
         internal const val PREF_CHAVE = "chave"
         internal const val PREF_MODELO = "modelo"
         internal const val PREF_FALAR = "falar"
         internal const val PREF_CONTINUA = "continua"
-        internal const val PREF_VIGILIA = "vigilia"
         internal const val PREF_PEDIU_MIC = "pediu_mic"
+        /** Vem da conta (sincronizado entre aparelhos). */
+        internal const val PREF_NOME = "acionar_pelo_nome"
         internal const val PREF_VOZ = "voz"
         internal const val PREF_VELOCIDADE = "velocidade"
         internal const val PREF_TOM = "tom"
@@ -2629,21 +2485,13 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         internal const val MENU_CONTINUA = 4
         internal const val MENU_NOVA = 5
         internal const val MENU_DIAGNOSTICO = 6
-        internal const val MENU_VIGILIA = 7
         internal const val MENU_VOZ = 8
         internal const val MENU_AJUSTE_VOZ = 9
         internal const val MENU_HISTORICO = 10
         internal const val MENU_MEMORIAS = 11
-        internal const val MENU_FUNDO = 12
         internal const val MENU_ASSISTENTE = 13
         internal const val MENU_INDEPENDENTE = 14
-        internal const val MENU_MUSICA = 15
-        internal const val MENU_GESTO = 16
-        internal const val MENU_TELA_APAGADA = 17
-        internal const val MENU_NOME = 18
         internal const val PREF_INDEPENDENTE = "modo_independente"
-        internal const val PREF_OFERECEU_VOZ = "ofereceu_voz_offline"
-        internal const val PREF_FUNDO = "vigilia_fundo"
         const val ACAO_ATIVAR = "com.tonimarques.sextafeira.ATIVAR"
         const val ACAO_PEDIDO = "com.tonimarques.sextafeira.PEDIDO"
         const val EXTRA_PEDIDO = "pedido"

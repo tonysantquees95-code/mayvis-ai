@@ -66,7 +66,6 @@ internal fun MainActivity.diagnosticar() {
         pedirChave()
         return
     }
-    pararVigilia()
     ocupado = true
     mudarEstado(Orbe.Estado.PENSANDO, "TESTANDO A CONEXÃO…")
     val balao = adicionarMensagem("Testando a conexão, aguarde até 1 minuto…", false, salvar = false)
@@ -83,7 +82,6 @@ internal fun MainActivity.diagnosticar() {
             rolarParaBaixo()
             ocupado = false
             mudarEstadoOcioso()
-            agendarVigilia(500)
         }
     }.start()
 }

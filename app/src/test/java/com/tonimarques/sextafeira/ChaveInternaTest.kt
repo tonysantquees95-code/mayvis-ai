@@ -51,7 +51,7 @@ class ChaveInternaTest {
     @Test fun todoRemetenteInternoCarimba() {
         // quem manda ação protegida para a MainActivity/PopupActivity precisa carimbar com a chave
         val pasta = File("src/main/java/com/tonimarques/sextafeira")
-        for (nome in listOf("VigiliaService.kt", "Postagens.kt", "StoriesDoDia.kt", "Atualizador.kt")) {
+        for (nome in listOf("Postagens.kt", "StoriesDoDia.kt", "Atualizador.kt")) {
             assertTrue(nome, File(pasta, nome).readText().contains("ChaveInterna.carimbar("))
         }
         val main = File(pasta, "MainActivity.kt").readText()
