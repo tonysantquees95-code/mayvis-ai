@@ -130,8 +130,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal val prefs by lazy { getSharedPreferences("config", Context.MODE_PRIVATE) }
     internal val tarefaVigilia = Runnable { iniciarVigilia() }
     internal var despertador: Despertador? = null
-    /** Ouve "Mayvis AI", "chega", "espera"... enquanto ela fala, para dar para interromper. */
-    internal var interruptor: Interruptor? = null
     /** Até quando continuar tentando ouvir depois que ela fala (o reconhecedor desiste rápido no silêncio). */
     internal var escutaAte = 0L
     /** O último pedido e a ação feita, para anotar quando você diz "não foi isso". */
@@ -224,7 +222,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // a saudação só aparece numa conversa nova (não embaixo das mensagens de uma conversa em andamento)
         if (mensagens.childCount == antes) mensagemInicial()?.let { adicionarMensagem(it, false, salvar = false) }
         tratarIntent(intent)
-        if (javaClass == MainActivity::class.java) principal.postDelayed({ oferecerVozOffline() }, 1500)
+        // A interrupção por voz saiu: apaga o modelo de voz offline que tinha sido baixado.
+        if (javaClass == MainActivity::class.java && ModeloDeVoz.pronto(this)) Thread { ModeloDeVoz.apagar(this) }.start()
         if (javaClass == MainActivity::class.java) principal.postDelayed({ procurarAtualizacao(manual = false) }, 4000)
         if (javaClass == MainActivity::class.java) principal.postDelayed({ resumirConversasAntigas() }, 8000)
         if (javaClass == MainActivity::class.java) principal.postDelayed({ enviarRelatorioDeErros(manual = false) }, 12_000)
@@ -312,7 +311,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (travada) { super.onPause(); return }
         naTela = false
         if (whatsappDepois != null) saiuParaOInstagram = true
-        interruptor?.parar()
         escutaAte = 0L
         principal.removeCallbacks(apagarTela)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -382,7 +380,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (javaClass == MainActivity::class.java && isFinishing) sessaoViva = false
         principal.removeCallbacksAndMessages(null)
         despertador?.parar()
-        interruptor?.parar()
         tts?.shutdown()
         tocador?.release()
         tocador = null
@@ -1968,10 +1965,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val limpo = texto.replace(Regex("[*#_`>]"), "")
         if (VozNeural.ativa(this)) falarComVozNeural(limpo)
         else tts?.speak(limpo, TextToSpeech.QUEUE_FLUSH, null, "resposta")
-        if (!forcar && naTela && prefs.getBoolean(PREF_INTERROMPER, true) && temMicrofone()) {
-            val i = interruptor ?: Interruptor(this) { interromperFala() }.also { interruptor = it }
-            i.iniciar(limpo)
-        }
     }
 
     /** Gera a fala na Microsoft (em segundo plano) e toca; se não vier em poucos segundos, fala com a voz do celular. */
@@ -2059,8 +2052,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val leituraManual = botaoDeLeitura != null
         botaoDeLeitura?.text = ROTULO_OUVIR
         botaoDeLeitura = null
-        val estavaOuvindo = interruptor?.ativo == true
-        interruptor?.parar()
         mudarEstadoOcioso()
         val acaoSeca = acaoSemConversa && !forcarEscuta && !cerebro.aguardandoResposta
         acaoSemConversa = false
@@ -2069,8 +2060,8 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (continuar) {
             // Fica uns 12 segundos esperando você responder (tentando de novo se o reconhecedor desistir antes)
             escutaAte = android.os.SystemClock.elapsedRealtime() + if (forcarEscuta || cerebro.aguardandoResposta) 15_000 else 12_000
-            // um respiro para não ouvir o finzinho da própria voz (e para o microfone do interruptor ser solto)
-            principal.postDelayed({ if (!falando && !ocupado && escuta == Escuta.NADA) ouvirComando() }, if (estavaOuvindo) 300 else 150)
+            // um respiro para não ouvir o finzinho da própria voz
+            principal.postDelayed({ if (!falando && !ocupado && escuta == Escuta.NADA) ouvirComando() }, 150)
         } else ficarOcioso()
     }
 
@@ -2180,7 +2171,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal fun ouvirComando() {
         if (ocupado || escuta == Escuta.COMANDO) return
         pararVigilia()
-        interruptor?.parar()
         pararFala()
         falando = false
         forcarEscuta = false
@@ -2627,7 +2617,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         internal const val PREF_MODELO = "modelo"
         internal const val PREF_FALAR = "falar"
         internal const val PREF_CONTINUA = "continua"
-        internal const val PREF_INTERROMPER = "interromper"
         internal const val PREF_VIGILIA = "vigilia"
         internal const val PREF_PEDIU_MIC = "pediu_mic"
         internal const val PREF_VOZ = "voz"
@@ -2638,7 +2627,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
         internal const val MENU_MODELO = 2
         internal const val MENU_FALAR = 3
         internal const val MENU_CONTINUA = 4
-        internal const val MENU_INTERROMPER = 40
         internal const val MENU_NOVA = 5
         internal const val MENU_DIAGNOSTICO = 6
         internal const val MENU_VIGILIA = 7

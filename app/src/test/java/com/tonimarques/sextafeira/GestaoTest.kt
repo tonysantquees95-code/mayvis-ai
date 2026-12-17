@@ -128,16 +128,4 @@ class GestaoTest {
         assertEquals(3200, alt.lote[0].valor)
         assertTrue(preparo.texto, preparo.texto.contains("Vela (ficaria abaixo do custo)"))
     }
-
-    @Test fun interromper() {
-        val validas = Interruptor.PALAVRAS.toSet()
-        assertNull(Interruptor.acharPalavra("chega", validas))
-        assertEquals("venus", Interruptor.acharPalavra("a vênus", validas))
-        assertEquals(0.93, Interruptor.confianca("{\"result\":[{\"word\":\"vênus\",\"conf\":0.93}],\"text\":\"vênus\"}", "vênus"), 0.001)
-        assertEquals(0.0, Interruptor.confianca("{\"text\":\"\"}", "vênus"), 0.001)
-        assertEquals("venus", Interruptor.acharPalavra("[unk] vênus", validas))
-        assertNull(Interruptor.acharPalavra("[unk] [unk]", validas))
-        assertNull(Interruptor.acharPalavra("", validas))
-        assertTrue("espera" in Interruptor.palavrasDa("Espera, vou ver."))
-    }
 }

@@ -47,7 +47,6 @@ import com.tonimarques.sextafeira.MainActivity.Companion.MENU_FUNDO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_GESTO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_HISTORICO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_INDEPENDENTE
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_INTERROMPER
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MEMORIAS
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MODELO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MUSICA
@@ -62,7 +61,6 @@ import com.tonimarques.sextafeira.MainActivity.Companion.PREF_CONTINUA
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FALAR
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FUNDO
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_INDEPENDENTE
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_INTERROMPER
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VIGILIA
 import java.util.Calendar
 import java.util.Locale
@@ -134,7 +132,6 @@ internal fun MainActivity.abrirMenu(@Suppress("UNUSED_PARAMETER") ancora: View) 
                 TelaDeAjustes.Ajuste("O que há de novo", { "Tudo o que mudou, melhorou e foi corrigido nas atualizações." }) { Novidades.mostrarTudo(this) },
                 TelaDeAjustes.Ajuste("Enviar feedback", { "A $n está em fase de testes (beta). Conte o que achou e responda uma pesquisa rápida: isso nos ajuda a melhorar." }) { abrirFeedback() },
                 TelaDeAjustes.Ajuste("Reportar um erro", { "Algo não funcionou? Conte o que aconteceu e a gente corrige." }) { abrirFeedback() },
-                TelaDeAjustes.Ajuste("Voz offline para interromper", { descricaoVozOffline() }) { tratarVozOffline() },
             )
         ),
         TelaDeAjustes.Secao(
@@ -147,10 +144,6 @@ internal fun MainActivity.abrirMenu(@Suppress("UNUSED_PARAMETER") ancora: View) 
                 },
                 item("Conversa contínua", { "Depois de responder, ela volta a ouvir sem você precisar tocar no orbe." },
                     MENU_CONTINUA) { prefs.getBoolean(PREF_CONTINUA, true) },
-                item("Interromper enquanto ela fala", {
-                    if (ModeloDeVoz.pronto(this)) "Diga \"$n\", \"chega\", \"espera\" ou \"silêncio\" durante a fala e ela se cala e passa a ouvir. Tocar no orbe também interrompe."
-                    else "Precisa da voz offline (ajuste acima). Enquanto isso, toque no orbe para interromper."
-                }, MENU_INTERROMPER) { prefs.getBoolean(PREF_INTERROMPER, true) },
             )
         ),
         TelaDeAjustes.Secao(
@@ -388,11 +381,6 @@ internal fun MainActivity.tratarMenu(id: Int): Boolean {
         MENU_CONTINUA -> {
             val ligado = !prefs.getBoolean(PREF_CONTINUA, true)
             prefs.edit().putBoolean(PREF_CONTINUA, ligado).apply()
-        }
-        MENU_INTERROMPER -> {
-            val ligado = !prefs.getBoolean(PREF_INTERROMPER, true)
-            prefs.edit().putBoolean(PREF_INTERROMPER, ligado).apply()
-            if (!ligado) interruptor?.parar()
         }
         MENU_NOVA -> {
             ajustes?.dismiss()
