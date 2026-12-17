@@ -272,7 +272,7 @@ internal object SincroniaId {
             }
             if (chave == SincroniaMarketing.IDEIAS) SincroniaMarketing.aplicarIdeias(a, valor)
             if (chave == "preferencias") VetorialId.lerPreferencias(valor)?.let { (modo, nome, falar) ->
-                a.prefs.edit().putString(VetorialId.PREF_MODO, modo).putBoolean(VigiliaService.PREF_NOME, nome).putBoolean(MainActivity.PREF_FALAR, falar)
+                a.prefs.edit().putString(VetorialId.PREF_MODO, modo).putBoolean(MainActivity.PREF_NOME, nome).putBoolean(MainActivity.PREF_FALAR, falar)
                     .putString(VetorialId.PREF_DOC_PREFS, valor.toString()).apply()
                 env.put("preferencias", prefsAtuais(a).toString())
             }
@@ -310,7 +310,7 @@ internal object SincroniaId {
 
     private fun prefsAtuais(a: MainActivity): JSONObject {
         val base = try { JSONObject(a.prefs.getString(VetorialId.PREF_DOC_PREFS, null) ?: "{}") } catch (e: Exception) { JSONObject() }
-        return VetorialId.mesclarPreferencias(base, VetorialId.modo(a), a.prefs.getBoolean(VigiliaService.PREF_NOME, true), a.prefs.getBoolean(MainActivity.PREF_FALAR, true))
+        return VetorialId.mesclarPreferencias(base, VetorialId.modo(a), a.prefs.getBoolean(MainActivity.PREF_NOME, true), a.prefs.getBoolean(MainActivity.PREF_FALAR, true))
     }
 
     internal fun enviar(a: MainActivity, chave: String, valor: JSONObject, ver: JSONObject, env: JSONObject) {

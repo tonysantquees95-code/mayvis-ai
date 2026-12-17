@@ -43,25 +43,17 @@ import com.tonimarques.sextafeira.MainActivity.Companion.MENU_CHAVE
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_CONTINUA
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_DIAGNOSTICO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_FALAR
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_FUNDO
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_GESTO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_HISTORICO
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_INDEPENDENTE
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MEMORIAS
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MODELO
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_MUSICA
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_NOME
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_NOVA
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_TELA_APAGADA
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_VIGILIA
 import com.tonimarques.sextafeira.MainActivity.Companion.MENU_VOZ
 import com.tonimarques.sextafeira.MainActivity.Companion.PEDIDO_MICROFONE
 import com.tonimarques.sextafeira.MainActivity.Companion.PEDIDO_NOTIFICACOES
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_CONTINUA
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FALAR
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FUNDO
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_INDEPENDENTE
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VIGILIA
 import java.util.Calendar
 import java.util.Locale
 
@@ -324,46 +316,10 @@ internal fun MainActivity.versaoDoApp(): String = try {
 
 internal fun MainActivity.tratarMenu(id: Int): Boolean {
     when (id) {
-        MENU_VIGILIA -> {
-            val ligado = !vigiliaLigada()
-            fun aplicar() {
-                prefs.edit().putBoolean(PREF_VIGILIA, ligado).apply()
-                if (ligado) {
-                    if (temMicrofone()) agendarVigilia(300)
-                    else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PEDIDO_MICROFONE)
-                } else {
-                    pararVigilia()
-                }
-                mudarEstadoOcioso()
-            }
-            if (ligado && !prefs.getBoolean("avisou_microfone", false)) {
-                CaixaBuilder(this)
-                    .setTitle("Escuta contínua")
-                    .setMessage("Com a escuta ligada, o Android mostra o ícone verde do microfone na barra de status enquanto a ${Marca.nome} espera o seu chamado. " +
-                        "É normal e é uma proteção do sistema. A escuta é feita no próprio celular (voz offline) e gasta um pouco mais de bateria. Você pode desligar aqui quando quiser.")
-                    .setPositiveButton("Entendi, ligar") { _, _ ->
-                        prefs.edit().putBoolean("avisou_microfone", true).apply(); aplicar()
-                    }
-                    .setNegativeButton("Cancelar", null)
-                    .show()
-            } else aplicar()
-        }
-        MENU_NOME -> prefs.edit().putBoolean(VigiliaService.PREF_NOME, !prefs.getBoolean(VigiliaService.PREF_NOME, true)).apply()
         MENU_VOZ -> escolherVoz()
         MENU_HISTORICO -> mostrarHistorico()
         MENU_MEMORIAS -> mostrarMemorias()
-        MENU_FUNDO -> {
-            alternarEscutaDeFundo()
-            if (prefs.getBoolean(PREF_FUNDO, false) && podeSobrepor()) oferecerVozOffline(forcar = true)
-        }
         MENU_ASSISTENTE -> definirAssistentePadrao()
-        MENU_MUSICA -> {
-            val ligado = !prefs.getBoolean(VigiliaService.PREF_MUSICA, true)
-            prefs.edit().putBoolean(VigiliaService.PREF_MUSICA, ligado).apply()
-            if (ligado && !ModeloDeVoz.pronto(this)) oferecerVozOffline(forcar = true)
-        }
-        MENU_GESTO -> alternarGesto()
-        MENU_TELA_APAGADA -> alternarTelaApagada()
         MENU_INDEPENDENTE -> {
             val ligado = !modoIndependente()
             prefs.edit().putBoolean(PREF_INDEPENDENTE, ligado).apply()
@@ -430,133 +386,6 @@ internal fun MainActivity.mostrarMemorias() {
         .setNeutralButton("Apagar tudo") { _, _ -> confirmarApagarMemorias() }
         .setNegativeButton("Fechar", null)
         .show()
-}
-
-internal fun MainActivity.alternarTelaApagada() {
-    val ligar = !prefs.getBoolean(VigiliaService.PREF_TELA_APAGADA, false)
-    prefs.edit().putBoolean(VigiliaService.PREF_TELA_APAGADA, ligar).apply()
-    // O serviço relê os ajustes (liga ou solta a trava do processador)
-    try {
-        if (prefs.getBoolean(PREF_FUNDO, false) || prefs.getBoolean(VigiliaService.PREF_GESTO, false)) VigiliaService.iniciar(this)
-    } catch (e: Exception) {
-    }
-    if (!ligar) return
-    val energia = getSystemService(android.os.PowerManager::class.java)
-    val explicacao = "Com a tela apagada, o gesto de torcer o pulso continua chamando a ${Marca.nome}. " +
-        "Para o Android não desligar ela para economizar bateria, permita na próxima tela que ela funcione sem restrição de bateria."
-    if (energia?.isIgnoringBatteryOptimizations(packageName) == true) {
-        if (!prefs.getBoolean(PREF_FUNDO, false) && !prefs.getBoolean(VigiliaService.PREF_GESTO, false)) {
-            Toast.makeText(this, "Ligue também o gesto de torcer o pulso.", Toast.LENGTH_LONG).show()
-        }
-        return
-    }
-    CaixaBuilder(this)
-        .setTitle("Tela apagada")
-        .setMessage(explicacao)
-        .setPositiveButton("Permitir") { _, _ ->
-            try {
-                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-            } catch (e: Exception) {
-                try {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                } catch (e2: Exception) {
-                }
-            }
-        }
-        .setNegativeButton("Agora não", null)
-        .show()
-}
-
-internal fun MainActivity.alternarGesto() {
-    val ligar = !prefs.getBoolean(VigiliaService.PREF_GESTO, false)
-    prefs.edit().putBoolean(VigiliaService.PREF_GESTO, ligar).apply()
-    if (!ligar) {
-        // Atualiza o serviço (ele desliga sozinho se nada mais estiver ligado)
-        try {
-            VigiliaService.iniciar(this)
-        } catch (e: Exception) {
-        }
-        return
-    }
-    if (!podeSobrepor()) {
-        CaixaBuilder(this)
-            .setTitle("Uma permissão a mais")
-            .setMessage("Para a ${Marca.nome} abrir por cima de outros apps quando você torcer o pulso, ative \"Sobrepor a outros apps\" para ela na próxima tela.")
-            .setPositiveButton("Abrir configuração") { _, _ ->
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                } catch (e: ActivityNotFoundException) {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                }
-            }
-            .setNegativeButton("Agora não", null)
-            .show()
-        return
-    }
-    iniciarEscutaDeFundoSePreciso()
-    CaixaBuilder(this)
-        .setTitle("Gesto ligado")
-        .setMessage(
-            "Com a tela ligada, gire o celular para um lado e para o outro, duas vezes, firme. A ${Marca.nome} abre já ouvindo, e a música pausa enquanto você fala.\n\n" +
-                "Para não abrir a câmera junto, desligue no app Moto: Gestos → Câmera rápida (torcer o pulso)."
-        )
-        .setPositiveButton("Abrir o app Moto") { _, _ ->
-            val moto = listOf("com.motorola.actions", "com.motorola.moto", "com.motorola.motoapp")
-                .firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
-            try {
-                startActivity(moto ?: Intent(Settings.ACTION_SETTINGS))
-            } catch (e: Exception) {
-            }
-        }
-        .setNegativeButton("Entendi", null)
-        .show()
-}
-
-internal fun MainActivity.alternarEscutaDeFundo() {
-    val ligar = !prefs.getBoolean(PREF_FUNDO, false)
-    prefs.edit().putBoolean(PREF_FUNDO, ligar).apply()
-    if (!ligar) {
-        // O gesto pode continuar ligado: o serviço se ajusta (ou desliga se nada mais estiver ligado)
-        try {
-            if (prefs.getBoolean(VigiliaService.PREF_GESTO, false)) VigiliaService.iniciar(this) else VigiliaService.parar(this)
-        } catch (e: Exception) {
-        }
-        Toast.makeText(this, "Escuta com o app fechado desligada.", Toast.LENGTH_SHORT).show()
-        return
-    }
-    if (Build.VERSION.SDK_INT >= 33 &&
-        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) {
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PEDIDO_NOTIFICACOES)
-    }
-    if (!temMicrofone()) {
-        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PEDIDO_MICROFONE)
-    }
-    if (!podeSobrepor()) {
-        CaixaBuilder(this)
-            .setTitle("Uma permissão a mais")
-            .setMessage(
-                "Para o orbe aparecer por cima de outros apps quando você disser \"Ei ${Marca.chamada}\", " +
-                    "ative \"Sobrepor a outros apps\" (ou \"Exibir sobre outros apps\") para a ${Marca.nome} na próxima tela. " +
-                    "Depois é só voltar aqui."
-            )
-            .setPositiveButton("Abrir configuração") { _, _ ->
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                } catch (e: ActivityNotFoundException) {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                }
-            }
-            .setNegativeButton("Agora não", null)
-            .show()
-    } else {
-        iniciarEscutaDeFundoSePreciso()
-    }
-    Toast.makeText(
-        this,
-        "Com o app fechado e o celular desbloqueado, diga \"Ei ${Marca.chamada}\". Fica uma notificação enquanto ela escuta.",
-        Toast.LENGTH_LONG
-    ).show()
 }
 
 internal fun MainActivity.definirAssistentePadrao() {

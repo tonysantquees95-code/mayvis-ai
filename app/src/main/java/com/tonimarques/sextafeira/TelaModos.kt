@@ -1,10 +1,5 @@
 package com.tonimarques.sextafeira
 
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_FUNDO
-import com.tonimarques.sextafeira.MainActivity.Companion.MENU_VIGILIA
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FUNDO
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VIGILIA
-
 /** Como usar a Mayvis AI: conversa direta, orbe por voz, bolha flutuante ou modo silencioso (só automações e alertas). */
 internal object Modos {
     /** O que cada modo liga ou desliga (pura, testada): (escuta contínua com app aberto, escuta com app fechado/bolha). */
@@ -43,13 +38,6 @@ private fun MainActivity.passo(nome: String, f: () -> Unit) {
 internal fun MainActivity.definirModo(modo: String) {
     if (modo !in VetorialId.MODOS) return
     prefs.edit().putString(VetorialId.PREF_MODO, modo).apply()
-    val (escutaAberta, escutaFundo) = Modos.efeito(modo)
-    // desliga o que o modo novo não usa
-    passo("desligar escuta") { if (!escutaAberta && vigiliaLigada()) { prefs.edit().putBoolean(PREF_VIGILIA, false).apply(); pararVigilia() } }
-    passo("desligar fundo") { if (!escutaFundo && prefs.getBoolean(PREF_FUNDO, false)) tratarMenu(MENU_FUNDO) }
-    // liga o que ele usa (o aviso do microfone e os pedidos de permissão ficam nos caminhos que já existiam)
-    passo("ligar escuta") { if (escutaAberta && !vigiliaLigada()) tratarMenu(MENU_VIGILIA) }
-    passo("ligar fundo") { if (escutaFundo && !prefs.getBoolean(PREF_FUNDO, false)) tratarMenu(MENU_FUNDO) }
     passo("diário") { Diario.anotar(this, "Modo de uso", "Modo \"${VetorialId.ROTULOS_MODO[modo]}\" escolhido.", "tela", true) }
     passo("estado") { mudarEstadoOcioso() }
     passo("tela") { ajustes?.atualizar() }

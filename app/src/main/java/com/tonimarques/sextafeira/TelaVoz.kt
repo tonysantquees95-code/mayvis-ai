@@ -1,6 +1,5 @@
 package com.tonimarques.sextafeira
 
-import com.tonimarques.sextafeira.MainActivity.Escuta
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
@@ -40,11 +39,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.tonimarques.sextafeira.MainActivity.Companion.COR_TEXTO_APAGADO
 import com.tonimarques.sextafeira.MainActivity.Companion.ID_AMOSTRA
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_FUNDO
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_OFERECEU_VOZ
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_TOM
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VELOCIDADE
-import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VIGILIA
 import com.tonimarques.sextafeira.MainActivity.Companion.PREF_VOZ
 import java.util.Calendar
 import java.util.Locale
@@ -292,78 +288,5 @@ internal fun MainActivity.ajustarVoz() {
             aplicarVozSalva()
         }
         .setNegativeButton("Cancelar") { _, _ -> aplicarVozSalva() }
-        .show()
-}
-
-internal fun MainActivity.descricaoVozOffline(): String = progressoVozOffline ?: if (ModeloDeVoz.pronto(this)) {
-    "Instalada. Diga \"chega\", \"espera\" ou \"silêncio\" enquanto ela fala e ela se cala. Toque para remover."
-} else {
-    "Toque para baixar (31 MB, uma vez só). Com ela, você interrompe a fala da ${Marca.nome} falando, sem precisar tocar no orbe."
-}
-
-internal fun MainActivity.tratarVozOffline() {
-    if (ModeloDeVoz.baixando) return
-    if (ModeloDeVoz.pronto(this)) {
-        CaixaBuilder(this)
-            .setTitle("Remover a voz offline?")
-            .setMessage("Libera uns 50 MB. A ${Marca.nome} volta a usar o reconhecimento do Google para esperar a frase, e o ícone do microfone volta a piscar.")
-            .setPositiveButton("Remover") { _, _ ->
-                pararVigilia()
-                VigiliaService.pausarPorTela(true)
-                Despertador.liberarModelo()
-                ModeloDeVoz.apagar(this)
-                VigiliaService.pausarPorTela(naTela)
-                agendarVigilia(500)
-                ajustes?.atualizar()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    } else {
-        baixarVozOffline()
-    }
-}
-
-internal fun MainActivity.baixarVozOffline() {
-    if (ModeloDeVoz.baixando || ModeloDeVoz.pronto(this)) return
-    progressoVozOffline = "Baixando… 0%"
-    ajustes?.atualizar()
-    val contexto = applicationContext
-    Thread {
-        val erro = ModeloDeVoz.baixar(contexto) { p ->
-            runOnUiThread {
-                progressoVozOffline = if (p >= 90) "Instalando…" else "Baixando… $p%"
-                ajustes?.atualizar()
-            }
-        }
-        // Já deixa o modelo carregado, para a primeira escuta ser rápida.
-        if (erro == null) Despertador.carregarModelo(contexto)
-        runOnUiThread {
-            progressoVozOffline = null
-            ajustes?.atualizar()
-            if (erro == null) {
-                Toast.makeText(this, "Voz offline instalada! O microfone não vai mais ficar piscando.", Toast.LENGTH_LONG).show()
-                if (escuta == Escuta.VIGILIA) pararVigilia()
-                agendarVigilia(400)
-            } else {
-                Toast.makeText(this, erro, Toast.LENGTH_LONG).show()
-            }
-        }
-    }.start()
-}
-
-/** Uma vez só: oferece a voz offline para quem usa a ativação por voz. */
-internal fun MainActivity.oferecerVozOffline(forcar: Boolean = false) {
-    if (isFinishing || ModeloDeVoz.pronto(this) || ModeloDeVoz.baixando) return
-    if (!forcar && prefs.getBoolean(PREF_OFERECEU_VOZ, false)) return
-    if (!vigiliaLigada() && !prefs.getBoolean(PREF_FUNDO, false)) return
-    prefs.edit().putBoolean(PREF_OFERECEU_VOZ, true).apply()
-    CaixaBuilder(this)
-        .setTitle("Microfone sem piscar")
-        .setMessage(
-            "Para esperar \"Ei ${Marca.chamada}\", ela liga e desliga o microfone o tempo todo, e o ícone fica piscando ao lado da bateria. " +
-                "Com a voz offline (31 MB, baixa uma vez só), o microfone fica aberto direto: só o pontinho verde, sem piscar, e funciona até sem internet."
-        )
-        .setPositiveButton("Baixar agora") { _, _ -> baixarVozOffline() }
-        .setNegativeButton("Depois", null)
         .show()
 }

@@ -9,9 +9,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
-    <!-- Escuta de "Ei Valen" com o app fechado -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Mostrar o orbe por cima de outros apps -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -265,11 +263,6 @@
             android:name=".VigiaDaLoja"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <service
-            android:name=".VigiliaService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
 
         <!-- A Mayvis AI deixou de ser assistente padrão do celular (2026-12-15): o assistente principal é o Marvin. -->
     </application>

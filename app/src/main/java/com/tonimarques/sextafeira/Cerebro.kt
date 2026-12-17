@@ -472,7 +472,20 @@ class Cerebro(
             return comandoDeMusica(texto, 12, exigirNome = true)
         }
 
-        private val VOCABULARIO_MUSICA: Set<String> by lazy { Despertador.FRASES_MUSICA.map { ComandosLocais.normalizar(it) }.toSet() }
+        /** Palavras aceitas num comando de música (ver [comandoDeMusica]). */
+        internal val FRASES_MUSICA = listOf(
+            "valem", "vênus", "venus", "mayvis", "mavis", "may", "ei", "ativar", "ativa",
+            "trocar", "troca", "troque", "mudar", "muda", "mude", "outra", "pausar", "pausa", "pause", "parar", "para", "pare", "continuar", "continua", "continue", "tocar", "toca", "toque", "retomar",
+            "próxima", "proxima", "próximo", "seguinte", "pula", "pular", "pule", "passa", "passar", "anterior", "volta", "voltar", "volte",
+            "música", "musica", "faixa", "som", "player", "essa", "esta", "de", "a", "o", "e", "um", "uma", "pouco",
+            "volume", "aumentar", "aumenta", "aumente", "sobe", "subir", "suba", "diminuir", "diminui", "diminua", "abaixar", "abaixa", "abaixe",
+            "baixa", "baixar", "reduz", "reduzir", "menos", "mais", "alto", "baixo", "máximo", "maximo", "total", "mínimo", "minimo", "metade", "meio",
+            "mudo", "silenciar", "silencia", "silencie", "tira", "tirar", "coloca", "põe", "bota", "deixa", "no", "na", "em", "pra", "por", "cento", "porcento",
+            "zero", "dois", "duas", "três", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "catorze", "quatorze",
+            "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa", "cem",
+        )
+
+        private val VOCABULARIO_MUSICA: Set<String> by lazy { FRASES_MUSICA.map { ComandosLocais.normalizar(it) }.toSet() }
 
         /**
          * Comando de música em fala livre ("pula essa", "diminui o volume para dez por cento", "aumenta o volume em 50%"),
