@@ -130,7 +130,6 @@ open class MainActivity : Activity(), TextToSpeech.OnInitListener {
     internal val prefs by lazy { getSharedPreferences("config", Context.MODE_PRIVATE) }
     internal val tarefaVigilia = Runnable { iniciarVigilia() }
     internal var despertador: Despertador? = null
-    /** Ouve "Mayvis AI", "chega", "espera"... enquanto ela fala, para dar para interromper. */
     /** Até quando continuar tentando ouvir depois que ela fala (o reconhecedor desiste rápido no silêncio). */
     internal var escutaAte = 0L
     /** O último pedido e a ação feita, para anotar quando você diz "não foi isso". */
