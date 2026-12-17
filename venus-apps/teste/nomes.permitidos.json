@@ -1,4 +1,17 @@
 [
-  { "arquivo": "venus-apps/desktop/main.js", "trecho": "Valenial AI", "motivo": "Procura a pasta de dados que a versão antiga do app criou, para migrar quem já usava. Não aparece para ninguém." },
-  { "arquivo": "app/src/test/java/com/tonimarques/sextafeira/EiValenTest.kt", "trecho": "Valenial AI", "motivo": "Prova que a chamada pelo nome antigo ainda funciona. É frase de teste, não texto de tela." }
+  {
+    "arquivo": "venus-apps/desktop/main.js",
+    "trecho": "Valenial AI",
+    "motivo": "Procura a pasta de dados que a versão antiga do app criou, para migrar quem já usava. Não aparece para ninguém."
+  },
+  {
+    "arquivo": "app/src/test/java/com/tonimarques/sextafeira/EiValenTest.kt",
+    "trecho": "Valenial AI",
+    "motivo": "Prova que a chamada pelo nome antigo ainda funciona. É frase de teste, não texto de tela."
+  },
+  {
+    "arquivo": "app/src/test/java/com/tonimarques/sextafeira/AtendenteDoRoboTest.kt",
+    "trecho": "Marca.semNomeAntigo(\"Sou a Valeny\")",
+    "motivo": "frase de teste: confere que o nome antigo vira May na resposta à cliente"
+  }
 ]
