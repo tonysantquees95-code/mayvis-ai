@@ -13,6 +13,45 @@ import { CartaoVoz } from "./CartaoVoz";
 import { FeedbackDoApp } from "./FeedbackDoApp";
 import { AprenderDoApp } from "./AprenderDoApp";
 import { useConversas } from "../sessao/ConversasProvider";
+import { useMemoria } from "../memoria/MemoriaProvider";
+import { rotulo } from "../ia/memoria";
+
+/** O que a May lembra (igual à tela de memórias do celular): cada item com Esquecer, e Apagar tudo com confirmação. */
+function Memorias() {
+  const { doc, esquecerUm, apagarTodas } = useMemoria();
+  const { sessao } = useId();
+  const [confirmar, setConfirmar] = useState(false);
+  const itens = [...doc.itens].reverse();
+  return (
+    <div className="space-y-3">
+      {!sessao && <p className="text-sm text-suave">Entre com o seu Vetorial ID para a memória ficar igual no celular e no computador.</p>}
+      {itens.length === 0 ? (
+        <p className="text-sm text-suave">Ainda não sei nada sobre você. Diga no chat, por exemplo: “lembra que a minha loja abre às 9h”.</p>
+      ) : (
+        <ul className="space-y-2">
+          {itens.map((i) => (
+            <li key={`${i.c}|${i.t}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-suave">{rotulo(i)}</p>
+                <p className="break-words text-sm">{i.t}</p>
+              </div>
+              <button type="button" className={botaoSuave} onClick={() => esquecerUm(i)} aria-label={`Esquecer: ${i.t}`}>Esquecer</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {itens.length > 0 && (confirmar ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm">Apagar todas as memórias em todos os aparelhos?</p>
+          <button type="button" className={botaoSuave} onClick={() => { apagarTodas(); setConfirmar(false); }}>Apagar</button>
+          <button type="button" className={botaoSuave} onClick={() => setConfirmar(false)}>Cancelar</button>
+        </div>
+      ) : (
+        <button type="button" className={botaoSuave} onClick={() => setConfirmar(true)}>Apagar tudo</button>
+      ))}
+    </div>
+  );
+}
 
 function Servidor() {
   const [estado, setEstado] = useState<{ online: boolean; ms: number | null }>({ online: false, ms: null });
@@ -196,6 +235,7 @@ export function Ajustes({ aoAbrirTema, alvo }: { aoAbrirTema: () => void; alvo?:
           )}
 
           <Titulo cat="memoria" />
+          {mostra("memorias", "memoria") && <Cartao id="memorias" titulo="O que a May lembra" descricao="O que você pediu para ela lembrar: nome, cidade, favoritos e fatos. Fica na conta Vetorial ID, igual no celular."><Memorias /></Cartao>}
           {mostra("conversas", "memoria") && (
             <Cartao id="conversas" titulo="Conversas" descricao="As conversas ficam salvas no menu. Comece uma nova ou procure no histórico.">
               <div className="flex flex-wrap gap-2">

@@ -270,6 +270,13 @@ internal object SincroniaId {
                 aplicarVoz(a, valor)
                 vozAtual(a)?.let { env.put("voz", it.toString()) }
             }
+            if (chave == MemoriaNaConta.CHAVE) {
+                // junta com o que está aqui; se aqui tinha algo a mais, o envio logo abaixo manda a versão juntada
+                val remoto = MemoriaNaConta.ler(valor)
+                a.memoria.aplicarDaConta(MemoriaNaConta.mesclar(a.memoria.paraConta(), remoto))
+                env.put(chave, MemoriaNaConta.paraJson(remoto).toString())
+                a.memoria.valor("apelido")?.let { a.cerebro.apelido = it }
+            }
             if (chave == SincroniaMarketing.IDEIAS) SincroniaMarketing.aplicarIdeias(a, valor)
             if (chave == "preferencias") VetorialId.lerPreferencias(valor)?.let { (modo, nome, falar) ->
                 a.prefs.edit().putString(VetorialId.PREF_MODO, modo).putBoolean(MainActivity.PREF_NOME, nome).putBoolean(MainActivity.PREF_FALAR, falar)
@@ -286,6 +293,9 @@ internal object SincroniaId {
         SincroniaConexoes.paraSincronia(a)?.let { enviar(a, SincroniaConexoes.CHAVE, it, ver, env) }
         vozAtual(a)?.let { enviar(a, "voz", it, ver, env) }
         SincroniaMarketing.enviarTudo(a, ver, env)
+        // a memória só vai quando tem algo (ou já existe na conta): um aparelho novo e vazio não apaga a dos outros
+        a.memoria.paraConta().takeIf { it.itens.isNotEmpty() || it.apagados.isNotEmpty() || ver.optInt(MemoriaNaConta.CHAVE, 0) > 0 }
+            ?.let { enviar(a, MemoriaNaConta.CHAVE, MemoriaNaConta.paraJson(it), ver, env) }
         a.prefs.edit().putString(VetorialId.PREF_VERSOES, ver.toString()).putString(VetorialId.PREF_ENVIADO, env.toString()).apply()
     }
 

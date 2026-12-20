@@ -14,6 +14,7 @@ import { MarketingProvider } from "./empresa/MarketingProvider";
 import { CatalogoProvider } from "./empresa/CatalogoProvider";
 import { FormulariosDaLojaProvider } from "./empresa/FormulariosDaLoja";
 import { PreferenciasProvider } from "./ajustes/Preferencias";
+import { MemoriaProvider } from "./memoria/MemoriaProvider";
 
 // iOS/Safari: pede armazenamento persistente para o histórico e as preferências não serem apagados pelo sistema.
 try {
@@ -31,11 +32,13 @@ createRoot(document.getElementById("app")!).render(
           <EmpresaProvider>
           <MarketingProvider>
           <CatalogoProvider>
+            <MemoriaProvider>
             <ConversasProvider>
               <FormulariosDaLojaProvider>
                 <App />
               </FormulariosDaLojaProvider>
             </ConversasProvider>
+            </MemoriaProvider>
           </CatalogoProvider>
           </MarketingProvider>
           </EmpresaProvider>
