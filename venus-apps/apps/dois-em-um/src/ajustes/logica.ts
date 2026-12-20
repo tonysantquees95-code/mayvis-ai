@@ -72,6 +72,7 @@ export const CATALOGO: ItemDeAjuste[] = [
   { id: "alertasDaLoja", categoria: "loja", titulo: "Alertas da loja", descricao: "Pedido novo, estoque baixo e pagamentos.", palavras: ["loja", "pedido", "estoque", "pagamento", "alerta"] },
   { id: "painelDoDia", categoria: "loja", titulo: "Painel do dia", descricao: "Uma vez por dia, ao abrir a Mayvis AI, aparece um resumo curto no chat: a loja e uma dica.", palavras: ["painel", "dia", "resumo", "bom dia", "dica", "manha"] },
   { id: "tema", categoria: "aparencia", titulo: "Cor, orbe e ícones", descricao: "Cor de destaque, modelo do orbe e pacote de ícones.", palavras: ["cor", "cores", "orbe", "icone", "aparencia", "visual", "estilo", "tema"] },
+  { id: "memorias", categoria: "memoria", titulo: "O que a May lembra", descricao: "Ver e apagar o que você pediu para a May lembrar. Fica na conta Vetorial ID.", palavras: ["memoria", "lembrar", "esquecer", "apagar", "sabe sobre mim", "nome", "cidade"] },
   { id: "conversas", categoria: "memoria", titulo: "Conversas", descricao: "Começar uma conversa nova ou procurar no histórico.", palavras: ["conversa", "historico", "memoria", "nova"] },
   { id: "notificacoes", categoria: "sistema", titulo: "Notificações", descricao: "Avisos do sistema para pedidos, estoque e lembretes.", palavras: ["notificacao", "aviso", "alerta", "push"] },
   { id: "iniciarComOSistema", categoria: "sistema", titulo: "Iniciar com o sistema", descricao: "No Windows e no Mac, abre junto com o computador, na bandeja.", palavras: ["windows", "mac", "bandeja", "iniciar", "boot", "tray"] },

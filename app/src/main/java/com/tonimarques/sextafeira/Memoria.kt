@@ -18,6 +18,9 @@ import java.nio.ByteOrder
  */
 class Memoria(contexto: Context) : SQLiteOpenHelper(contexto, "sexta.db", null, 5) {
 
+    /** O que foi esquecido aqui, para a conta Vetorial ID não trazer de volta de outro aparelho (ver MemoriaNaConta). */
+    private val prefsConta = contexto.applicationContext.getSharedPreferences("memoria_conta", Context.MODE_PRIVATE)
+
     data class Mensagem(val quando: Long, val doUsuario: Boolean, val texto: String, val topico: String, val conversa: Long = 0)
 
     /** Uma conversa: começa quando você pede "nova conversa" ou volta depois de umas horas sem falar. */
@@ -457,20 +460,62 @@ class Memoria(contexto: Context) : SQLiteOpenHelper(contexto, "sexta.db", null, 
         var apagadas = 0
         for (f in fatos()) {
             if (ComandosLocais.normalizar(f.texto).contains(alvo) || ComandosLocais.normalizar(f.categoria).contains(alvo)) {
-                apagadas += writableDatabase.delete("memorias", "id = ?", arrayOf(f.id.toString()))
+                val n = writableDatabase.delete("memorias", "id = ?", arrayOf(f.id.toString()))
+                if (n > 0) anotarApagado(f)
+                apagadas += n
             }
         }
         return apagadas
     }
 
     fun esquecerId(id: Long) {
+        fatos().firstOrNull { it.id == id }?.let { anotarApagado(it) }
         writableDatabase.delete("memorias", "id = ?", arrayOf(id.toString()))
     }
 
     fun apagarMemorias() {
+        fatos().forEach { anotarApagado(it) }
         writableDatabase.delete("memorias", null, null)
         writableDatabase.delete("aprendidas", null, null)
         writableDatabase.delete("uso", null, null)
+    }
+
+    // ------------------------------------------------- memória na conta Vetorial ID
+    private fun apagadosDaConta() = MemoriaNaConta.apagadosDoJson(prefsConta.getString("apagados", null))
+
+    private fun anotarApagado(f: Fato) {
+        if (!MemoriaNaConta.sincronizavel(f.categoria)) return
+        val lista = apagadosDaConta() + MemoriaNaConta.Apagado(MemoriaNaConta.chave(f.texto, f.categoria), maxOf(System.currentTimeMillis(), f.quando))
+        prefsConta.edit().putString("apagados", MemoriaNaConta.apagadosParaJson(MemoriaNaConta.arrumar(emptyList(), lista).apagados)).apply()
+    }
+
+    /** O que vai para a conta: as memórias deste aparelho (menos endereços) e o que foi esquecido aqui. */
+    fun paraConta(): MemoriaNaConta.Doc = MemoriaNaConta.arrumar(
+        fatos().filter { MemoriaNaConta.sincronizavel(it.categoria) }.map { MemoriaNaConta.Item(it.texto.trim().take(MemoriaNaConta.MAX_TEXTO), it.categoria, it.quando.coerceAtLeast(1)) },
+        apagadosDaConta()
+    )
+
+    /** Deixa este aparelho igual ao documento (já mesclado): tira o que saiu, põe o que chegou. Endereços ficam como estão. */
+    fun aplicarDaConta(doc: MemoriaNaConta.Doc) {
+        val desejados = doc.itens.associateBy { MemoriaNaConta.chave(it) }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val presentes = HashSet<String>()
+            for (f in fatos().filter { MemoriaNaConta.sincronizavel(it.categoria) }) {
+                val k = MemoriaNaConta.chave(f.texto, f.categoria)
+                val quer = desejados[k]
+                if (quer == null || quer.t != f.texto.trim() || k in presentes) db.delete("memorias", "id = ?", arrayOf(f.id.toString()))
+                else presentes += k
+            }
+            for ((k, i) in desejados) if (k !in presentes) db.insert("memorias", null, ContentValues().apply {
+                put("quando", i.q); put("texto", i.t); put("categoria", i.c)
+            })
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        prefsConta.edit().putString("apagados", MemoriaNaConta.apagadosParaJson(doc.apagados)).apply()
     }
 
     // ------------------------------------------------------ frases aprendidas

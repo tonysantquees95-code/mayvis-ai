@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import { perguntarIAcomFerramentas, pesquisarPelaConta } from "../ia/cliente";
 import { responderAoVivo, cotacao, previsao, nomeDaMoeda } from "../ia/aoVivo";
 import type { Recursos } from "../ia/ferramentas";
+import { useMemoria } from "../memoria/MemoriaProvider";
+import { comandoDeMemoria, contextoParaIA, resumoParaPessoa } from "../ia/memoria";
 import { URL_API } from "@venus/nucleo";
 import { sistemaDaConversa } from "../ia/personalidade";
 import { nivelDoRaciocinio } from "../ia/raciocinio";
@@ -34,6 +36,7 @@ export function useChat() {
   const { prefs } = usePreferencias();
   const cat = useCatalogo();
   const forms = useFormulariosDaLoja();
+  const memoria = useMemoria();
 
   const enviar = useCallback(
     async (texto: string, porVoz = false) => {
@@ -52,6 +55,19 @@ export function useChat() {
           anexar(id, resposta(local.texto));
           if (deveFalar(porVoz, prefs.falarRespostas)) falar(local.texto);
           if (local.abrir) abrirNoApp(local.abrir);
+          return;
+        }
+        // "lembra que…", "me chama de…", "esquece…", "o que você sabe sobre mim": a memória (fica na conta Vetorial ID)
+        const pedidoMem = comandoDeMemoria(limpo);
+        if (pedidoMem) {
+          const t =
+            pedidoMem.tipo === "listar" ? resumoParaPessoa(memoria.doc)
+            : pedidoMem.tipo === "esquecer" ? (memoria.esquecerTrecho(pedidoMem.trecho) > 0 ? "Pronto, esqueci." : "Não encontrei nada sobre isso na minha memória.")
+            : pedidoMem.tipo === "definir" ? (memoria.guardar(pedidoMem.valor, pedidoMem.categoria), pedidoMem.categoria === "apelido" ? `Prazer, ${pedidoMem.valor}! Vou te chamar assim.` : `Anotado: você mora em ${pedidoMem.valor}.`)
+            : memoria.guardar(pedidoMem.texto) ? "Anotado! Vou lembrar disso." : "Isso eu já sabia!";
+          const aviso = pedidoMem.tipo !== "listar" && !conta.sessao ? " Entre com o seu Vetorial ID para isso valer também no celular." : "";
+          anexar(id, resposta(t + aviso));
+          if (deveFalar(porVoz, prefs.falarRespostas)) falar(t);
           return;
         }
         // "cadastrar produto" / "atualizar produto": abre a janelinha (como no celular) em vez de virar conversa
@@ -92,7 +108,7 @@ export function useChat() {
           instagram: () => mk.resumoInstagram
         };
         const { texto: texto2, detalhe } = await perguntarIAcomFerramentas(
-          sistemaDaConversa(contextoDaEmpresa(empresa), contextoDeCatalogo(produtos, limpo), contextoDeMarketing(mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, Date.now(), mk.resumoInstagram)),
+          sistemaDaConversa(contextoDaEmpresa(empresa), contextoParaIA(memoria.doc), contextoDeCatalogo(produtos, limpo), contextoDeMarketing(mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, Date.now(), mk.resumoInstagram)),
           historico.map((m) => ({ papel: m.autor === "eu" ? ("user" as const) : ("assistant" as const), texto: m.texto })),
           nivelDoRaciocinio(limpo),
           recursos
@@ -105,7 +121,7 @@ export function useChat() {
         marcarEnviando(id, false);
       }
     },
-    [ativa, anexar, estaEnviando, marcarEnviando, conta, empresa, mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, mk.resumoInstagram, cat, forms, prefs.falarRespostas]
+    [ativa, anexar, estaEnviando, marcarEnviando, conta, empresa, mk.todasAsIdeias, mk.postsDoCelular, mk.storiesDoCelular, mk.resumoInstagram, cat, forms, prefs.falarRespostas, memoria]
   );
 
   return { mensagens: ativa.mensagens, enviando, enviar };

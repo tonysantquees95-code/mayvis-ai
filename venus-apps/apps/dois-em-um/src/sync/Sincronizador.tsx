@@ -13,6 +13,8 @@ import { prefsParaEnviar, prefsRecebidas } from "../ajustes/logica";
 import { CONFIG_VOZ_PADRAO, configParaEnviar, configRecebida } from "../voz/config";
 import { gravarConfigVoz, lerConfigVoz, useConfigVoz } from "../voz/armazem";
 import { decidirRemoto, temaValido, type Versoes } from "./mesclar";
+import { useMemoria } from "../memoria/MemoriaProvider";
+import { CHAVE_SYNC as CHAVE_MEMORIA, lerDoc as lerMemoria } from "../ia/memoria";
 
 const INTERVALO_MS = 15_000;
 
@@ -28,11 +30,14 @@ export function Sincronizador() {
   chaveEmpresa.current = chaveDaEmpresa;
   const mk = useMarketing();
   const [configVoz] = useConfigVoz();
+  const memoria = useMemoria();
+  const receberMemoria = useRef(memoria.receber);
+  receberMemoria.current = memoria.receber;
   const versoes = useRef<Versoes>({});
   const desde = useRef(0);
   const ultimoEnviado = useRef<Record<string, string>>({});
-  const atual = useRef({ tema, prefs, empresa, ideias: mk.todasAsIdeias, voz: configVoz });
-  atual.current = { tema, prefs, empresa, ideias: mk.todasAsIdeias, voz: configVoz };
+  const atual = useRef({ tema, prefs, empresa, ideias: mk.todasAsIdeias, voz: configVoz, memoria: memoria.doc });
+  atual.current = { tema, prefs, empresa, ideias: mk.todasAsIdeias, voz: configVoz, memoria: memoria.doc };
   const receberMk = useRef(mk.receber);
   receberMk.current = mk.receber;
 
@@ -65,6 +70,11 @@ export function Sincronizador() {
             const nova = configRecebida(lerConfigVoz(), doc.valor);
             ultimoEnviado.current.voz = JSON.stringify(configParaEnviar(nova));
             gravarConfigVoz(nova);
+          } else if (doc.chave === CHAVE_MEMORIA) {
+            // junta com o que está aqui; se daqui tinha algo a mais, o "enviar" manda a versão juntada
+            const remoto = lerMemoria(doc.valor);
+            ultimoEnviado.current[CHAVE_MEMORIA] = JSON.stringify(remoto);
+            receberMemoria.current(remoto);
           } else if (doc.chave === "preferencias") {
             const nova = prefsRecebidas(atual.current.prefs, doc.valor);
             ultimoEnviado.current.preferencias = JSON.stringify(prefsParaEnviar(nova));
@@ -98,6 +108,9 @@ export function Sincronizador() {
       if (versoes.current.voz || vozTexto !== JSON.stringify(configParaEnviar(CONFIG_VOZ_PADRAO))) itens.push(["voz", configParaEnviar(atual.current.voz)]);
       if (empresaPreenchida(atual.current.empresa)) itens.push([chaveEmpresa.current, atual.current.empresa]);
       if (atual.current.ideias.length) itens.push(["ideiaspost", docDeIdeias(atual.current.ideias)]);
+      // a memória só vai quando tem algo (ou já existe na conta): um aparelho novo e vazio não apaga a dos outros
+      const mem = atual.current.memoria;
+      if (mem.itens.length || mem.apagados.length || versoes.current[CHAVE_MEMORIA]) itens.push([CHAVE_MEMORIA, mem]);
       for (const [chave, valor] of itens) {
         const texto = JSON.stringify(valor);
         if (ultimoEnviado.current[chave] === texto) continue;
@@ -111,7 +124,7 @@ export function Sincronizador() {
       }
     }, 1500);
     return () => clearTimeout(espera);
-  }, [api, sessao?.token, tema, prefs, empresa, mk.todasAsIdeias, configVoz, chaveDaEmpresa]);
+  }, [api, sessao?.token, tema, prefs, empresa, mk.todasAsIdeias, configVoz, chaveDaEmpresa, memoria.doc]);
 
   return null;
 }
