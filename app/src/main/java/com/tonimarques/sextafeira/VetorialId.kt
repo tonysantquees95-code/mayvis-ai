@@ -285,3 +285,22 @@ fun appDaSuite(pacote: String?): String? = mapOf(
     "com.vetorialtech.venus.doisemum" to "venus", "com.vetorialtech.venus.assistente" to "venus",
     "tech.vetorial.portal" to "portal",
 )[pacote]
+
+/**
+ * Digest SHA-256 (hex minúsculo) do certificado de assinatura de cada pacote chamador legítimo,
+ * lido dos APKs publicados (Vindex 1.116/1.117 e Vortex 1.119/1.120, estáveis entre versões).
+ * Cada app da suíte tem a própria chave permanente, então a conferência é por pacote, não
+ * "mesma chave que a Mayvis". Pacote sem digest aqui nunca é autorizado (fail-closed):
+ * os apps Venus (com.vetorialtech.venus.*) ainda compilam com chave debug efêmera do CI e o
+ * Portal (tech.vetorial.portal) não tem APK publicado — entram quando tiverem chave permanente.
+ */
+val DIGESTS_CHAMADORES: Map<String, Set<String>> = mapOf(
+    "tech.vetorial.vindex" to setOf("f3bb0efc85c6efb7c004a2d498852cea8ee07ccd61b571e6c3c7747c891e83f3"),
+    "tech.vetorial.vortex" to setOf("f1c5881d41852f4b8ae134575733d875c41c0aba453daaecdf04c64086c79572"),
+)
+
+/** Decisão pura: o chamador só pede a conta se algum digest do certificado dele estiver na allowlist do pacote. */
+fun chamadorAutorizado(pacote: String?, digestsDoCertificado: Collection<String>): Boolean {
+    val permitidos = DIGESTS_CHAMADORES[pacote] ?: return false
+    return digestsDoCertificado.any { it.lowercase() in permitidos }
+}
