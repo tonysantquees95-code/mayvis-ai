@@ -4,14 +4,17 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import java.security.MessageDigest
 import android.os.Bundle
 import org.json.JSONObject
 
 /**
  * Sessão entre apps no mesmo celular: o Vindex, o Vortex e os portais da Vetorial Tech pedem a conta aqui
  * (startActivityForResult) e recebem um token do app, sem pedir a senha de novo. Só pacotes da suíte são atendidos
- * e o usuário confirma. Além do pacote, o chamador precisa ter a mesma assinatura deste app: um app malicioso
- * ocupando o pacote de um app da suíte não instalado não recebe token nem com o toque em Permitir.
+ * e o usuário confirma. Além do pacote, o certificado do chamador precisa bater com o digest fixado
+ * daquele app (allowlist em VetorialId.kt): um app malicioso ocupando o pacote de um app da suíte
+ * não instalado não recebe token nem com o toque em Permitir.
  * O token usa a mesma sessão deste aparelho: não ocupa outra vaga das 2 ativas.
  */
 class AcessoDeAppsActivity : Activity() {
@@ -28,7 +31,7 @@ class AcessoDeAppsActivity : Activity() {
         val pacoteChamador = callingActivity?.packageName
         val app = appDaSuite(pacoteChamador)
         when {
-            app == null || !mesmaAssinatura(pacoteChamador) -> terminar(RESULT_CANCELED, "app_nao_autorizado")
+            app == null || !assinaturaPermitida(pacoteChamador) -> terminar(RESULT_CANCELED, "app_nao_autorizado")
             !VetorialId.logado(this) -> {
                 terminar(RESULT_CANCELED, "sem_login")
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -41,16 +44,26 @@ class AcessoDeAppsActivity : Activity() {
         }
     }
 
-    /** O chamador é assinado com a mesma chave deste app? Qualquer dúvida (pacote sumido, erro) é não. */
-    private fun mesmaAssinatura(pacoteChamador: String?): Boolean {
+    /** O certificado do chamador está na allowlist daquele pacote? Qualquer dúvida (pacote sumido, erro) é não. */
+    private fun assinaturaPermitida(pacoteChamador: String?): Boolean {
         if (pacoteChamador.isNullOrBlank()) return false
-        val resultado = try {
-            @Suppress("DEPRECATION") // checkSignatures cobre o minSdk 26; signingInfo só existe do Android 9 (28) em diante
-            packageManager.checkSignatures(pacoteChamador, packageName)
+        val digests = try {
+            val assinaturas = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = packageManager.getPackageInfo(pacoteChamador, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
+                // signers atuais + histórico de rotação (linhagem provada pelo Android)
+                (info?.apkContentsSigners?.toList().orEmpty()) + (info?.signingCertificateHistory?.toList().orEmpty())
+            } else {
+                @Suppress("DEPRECATION") // GET_SIGNATURES cobre o minSdk 26; signingInfo só existe do Android 9 (28) em diante
+                packageManager.getPackageInfo(pacoteChamador, PackageManager.GET_SIGNATURES).signatures?.toList().orEmpty()
+            }
+            assinaturas.map { assinatura ->
+                MessageDigest.getInstance("SHA-256").digest(assinatura.toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+            }
         } catch (e: Exception) {
             return false
         }
-        return assinaturaDoChamadorConfere(resultado, PackageManager.SIGNATURE_MATCH)
+        return chamadorAutorizado(pacoteChamador, digests)
     }
 
     private fun entregar(app: String) {
