@@ -3,13 +3,16 @@ package com.tonimarques.sextafeira
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import org.json.JSONObject
 
 /**
  * Sessão entre apps no mesmo celular: o Vindex, o Vortex e os portais da Vetorial Tech pedem a conta aqui
  * (startActivityForResult) e recebem um token do app, sem pedir a senha de novo. Só pacotes da suíte são atendidos
- * e o usuário confirma. O token usa a mesma sessão deste aparelho: não ocupa outra vaga das 2 ativas.
+ * e o usuário confirma. Além do pacote, o chamador precisa ter a mesma assinatura deste app: um app malicioso
+ * ocupando o pacote de um app da suíte não instalado não recebe token nem com o toque em Permitir.
+ * O token usa a mesma sessão deste aparelho: não ocupa outra vaga das 2 ativas.
  */
 class AcessoDeAppsActivity : Activity() {
     companion object {
@@ -22,9 +25,10 @@ class AcessoDeAppsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = appDaSuite(callingActivity?.packageName)
+        val pacoteChamador = callingActivity?.packageName
+        val app = appDaSuite(pacoteChamador)
         when {
-            app == null -> terminar(RESULT_CANCELED, "app_nao_autorizado")
+            app == null || !mesmaAssinatura(pacoteChamador) -> terminar(RESULT_CANCELED, "app_nao_autorizado")
             !VetorialId.logado(this) -> {
                 terminar(RESULT_CANCELED, "sem_login")
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -35,6 +39,18 @@ class AcessoDeAppsActivity : Activity() {
                 .setNegativeButton("Negar") { _, _ -> terminar(RESULT_CANCELED, "negado") }
                 .setOnCancelListener { terminar(RESULT_CANCELED, "negado") }.show()
         }
+    }
+
+    /** O chamador é assinado com a mesma chave deste app? Qualquer dúvida (pacote sumido, erro) é não. */
+    private fun mesmaAssinatura(pacoteChamador: String?): Boolean {
+        if (pacoteChamador.isNullOrBlank()) return false
+        val resultado = try {
+            @Suppress("DEPRECATION") // checkSignatures cobre o minSdk 26; signingInfo só existe do Android 9 (28) em diante
+            packageManager.checkSignatures(pacoteChamador, packageName)
+        } catch (e: Exception) {
+            return false
+        }
+        return assinaturaDoChamadorConfere(resultado, PackageManager.SIGNATURE_MATCH)
     }
 
     private fun entregar(app: String) {

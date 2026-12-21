@@ -128,4 +128,15 @@ class ContaPelaConversaTest {
         assertNull(appDaSuite("com.malware.app"))
         assertNull(appDaSuite(null))
     }
+
+    @Test
+    fun soMesmaAssinaturaPedeAConta() {
+        // PackageManager.SIGNATURE_MATCH = 0; os demais resultados (outra chave, pacote
+        // desconhecido, sem assinatura) nunca autorizam, mesmo com pacote da suíte.
+        assertTrue(assinaturaDoChamadorConfere(0, 0))
+        assertFalse(assinaturaDoChamadorConfere(-4, 0)) // SIGNATURE_NO_MATCH
+        assertFalse(assinaturaDoChamadorConfere(-5, 0)) // SIGNATURE_UNKNOWN_PACKAGE
+        assertFalse(assinaturaDoChamadorConfere(-1, 0)) // SIGNATURE_NEITHER_SIGNED
+        assertFalse(assinaturaDoChamadorConfere(-2, 0)) // SIGNATURE_FIRST_NOT_SIGNED
+    }
 }

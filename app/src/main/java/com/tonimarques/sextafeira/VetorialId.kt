@@ -285,3 +285,7 @@ fun appDaSuite(pacote: String?): String? = mapOf(
     "com.vetorialtech.venus.doisemum" to "venus", "com.vetorialtech.venus.assistente" to "venus",
     "tech.vetorial.portal" to "portal",
 )[pacote]
+
+/** Decisão pura da sessão entre apps: só o resultado de mesma assinatura (SIGNATURE_MATCH) autoriza; qualquer outro, não. */
+fun assinaturaDoChamadorConfere(resultadoCheckSignatures: Int, signatureMatch: Int): Boolean =
+    resultadoCheckSignatures == signatureMatch
