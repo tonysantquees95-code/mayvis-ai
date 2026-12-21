@@ -130,13 +130,20 @@ class ContaPelaConversaTest {
     }
 
     @Test
-    fun soMesmaAssinaturaPedeAConta() {
-        // PackageManager.SIGNATURE_MATCH = 0; os demais resultados (outra chave, pacote
-        // desconhecido, sem assinatura) nunca autorizam, mesmo com pacote da suíte.
-        assertTrue(assinaturaDoChamadorConfere(0, 0))
-        assertFalse(assinaturaDoChamadorConfere(-4, 0)) // SIGNATURE_NO_MATCH
-        assertFalse(assinaturaDoChamadorConfere(-5, 0)) // SIGNATURE_UNKNOWN_PACKAGE
-        assertFalse(assinaturaDoChamadorConfere(-1, 0)) // SIGNATURE_NEITHER_SIGNED
-        assertFalse(assinaturaDoChamadorConfere(-2, 0)) // SIGNATURE_FIRST_NOT_SIGNED
+    fun soChamadorComDigestNaAllowlistPedeAConta() {
+        val vindex = "f3bb0efc85c6efb7c004a2d498852cea8ee07ccd61b571e6c3c7747c891e83f3"
+        val vortex = "f1c5881d41852f4b8ae134575733d875c41c0aba453daaecdf04c64086c79572"
+        // chamador legítimo, com o digest do certificado publicado dele
+        assertTrue(chamadorAutorizado("tech.vetorial.vindex", listOf(vindex)))
+        assertTrue(chamadorAutorizado("tech.vetorial.vortex", listOf(vortex.uppercase())))
+        // pacote certo com certificado de outro app / desconhecido: recusado
+        assertFalse(chamadorAutorizado("tech.vetorial.vindex", listOf(vortex)))
+        assertFalse(chamadorAutorizado("tech.vetorial.vindex", listOf("00".repeat(32))))
+        assertFalse(chamadorAutorizado("tech.vetorial.vindex", emptyList()))
+        // pacote fora da allowlist (Venus debug / Portal sem APK / malware): recusado sempre
+        assertFalse(chamadorAutorizado("com.vetorialtech.venus.assistente", listOf(vindex)))
+        assertFalse(chamadorAutorizado("tech.vetorial.portal", listOf(vindex)))
+        assertFalse(chamadorAutorizado("com.malware.app", listOf(vindex)))
+        assertFalse(chamadorAutorizado(null, listOf(vindex)))
     }
 }
