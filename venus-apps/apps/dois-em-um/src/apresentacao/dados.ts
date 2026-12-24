@@ -8,8 +8,8 @@ const CHAVE_TOUR = "venus.tour";
 const CHAVE_NOVIDADES = "venus.novidades.vistas";
 
 export interface PassoDoTour { icone: string; titulo: string; texto: string; como?: string[] }
-export type TipoNovidade = "novo" | "melhoria" | "correcao";
-export interface Novidade { id: number; data: string; tipo: TipoNovidade; titulo: string; texto: string }
+import { ROTULO_NOVIDADE, novasDesde as novasDoKit, registroDeNovidades, ultimoId as ultimoDoKit, type Novidade, type TipoNovidade } from "../vetorial-kit/novidades.ts";
+export type { Novidade, TipoNovidade };
 
 export const TOUR: PassoDoTour[] = [
   { icone: "brilho", titulo: "Boas-vindas à Mayvis AI", texto: "A assistente de vendas da sua loja: conversa com você e ajuda a atender melhor.", como: ["Passe as telas para conhecer o essencial.", "Você pode rever esta apresentação em Ajustes › Sobre a Mayvis AI."] },
@@ -96,18 +96,18 @@ export const NOVIDADES: Novidade[] = [
   { id: 78, data: "2026-12-16", tipo: "melhoria", titulo: "A May pensa na medida certa", texto: "No papo ela responde rápido. Em decisões, comparações e explicações ela pensa um pouco antes. Em lógica e contas com enunciado ela pensa a fundo e confere as contas antes de responder." },
   { id: 79, data: "2026-12-16", tipo: "novo", titulo: "A May consulta antes de responder", texto: "Com o Vetorial ID ela procura sozinha no catálogo da loja, na internet, na cotação, na previsão do tempo e no resumo do Instagram quando a resposta depende disso. Ela só consulta: não muda nada na loja, não publica e não manda mensagens." },
   { id: 80, data: "2026-12-20", tipo: "novo", titulo: "A May lembra de você em todos os aparelhos", texto: "Diga “lembra que…”, “me chama de…” ou “eu moro em…” e ela guarda na sua conta Vetorial ID, igual no celular e no computador. Em Ajustes › Memória e conversas você vê o que ela lembra e apaga o que quiser." },
+  { id: 81, data: "2026-12-24", tipo: "melhoria", titulo: "Telas no padrão da suíte", texto: "Esta tela de novidades e o botão Instalar agora são os mesmos de todos os apps da Vetorial Tech, com as cores da Mayvis AI." },
 ];
 
-export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };
-export const ultimoId = (lista: Novidade[] = NOVIDADES): number => lista.reduce((m, n) => Math.max(m, n.id), 0);
+export const ROTULO = ROTULO_NOVIDADE;
+export const ultimoId = (lista: Novidade[] = NOVIDADES): number => ultimoDoKit(lista);
 /** O que a pessoa ainda não viu, da mais nova para a mais antiga. */
-export const novasDesde = (visto: number, lista: Novidade[] = NOVIDADES): Novidade[] => lista.filter((n) => n.id > visto).sort((a, b) => b.id - a.id);
+export const novasDesde = (visto: number, lista: Novidade[] = NOVIDADES): Novidade[] => novasDoKit(visto, lista);
 
 /** null = nunca guardou (primeira instalação: a apresentação já explica tudo, então não mostra o histórico). */
-export function lerVisto(): number | null {
-  try { const v = localStorage.getItem(CHAVE_NOVIDADES); if (v === null) return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; } catch { return null; }
-}
-export function marcarVisto(id: number = ultimoId()): void { try { localStorage.setItem(CHAVE_NOVIDADES, String(id)); } catch { /* mostra de novo na próxima */ } }
+const registroNovidades = registroDeNovidades(CHAVE_NOVIDADES, NOVIDADES);
+export const lerVisto = (): number | null => registroNovidades.lerVisto();
+export const marcarVisto = (id: number = ultimoId()): void => registroNovidades.marcarVisto(id);
 export const termosAceitos = (): boolean => { try { return localStorage.getItem(CHAVE_TERMOS) === String(VERSAO_DOS_TERMOS); } catch { return false; } };
 export const aceitarTermos = (): void => { try { localStorage.setItem(CHAVE_TERMOS, String(VERSAO_DOS_TERMOS)); } catch { /* pede de novo */ } };
 export const tourVisto = (): boolean => { try { return localStorage.getItem(CHAVE_TOUR) === "1"; } catch { return false; } };
