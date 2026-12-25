@@ -96,6 +96,7 @@ export const NOVIDADES: Novidade[] = [
   { id: 78, data: "2026-12-16", tipo: "melhoria", titulo: "A May pensa na medida certa", texto: "No papo ela responde rápido. Em decisões, comparações e explicações ela pensa um pouco antes. Em lógica e contas com enunciado ela pensa a fundo e confere as contas antes de responder." },
   { id: 79, data: "2026-12-16", tipo: "novo", titulo: "A May consulta antes de responder", texto: "Com o Vetorial ID ela procura sozinha no catálogo da loja, na internet, na cotação, na previsão do tempo e no resumo do Instagram quando a resposta depende disso. Ela só consulta: não muda nada na loja, não publica e não manda mensagens." },
   { id: 80, data: "2026-12-20", tipo: "novo", titulo: "A May lembra de você em todos os aparelhos", texto: "Diga “lembra que…”, “me chama de…” ou “eu moro em…” e ela guarda na sua conta Vetorial ID, igual no celular e no computador. Em Ajustes › Memória e conversas você vê o que ela lembra e apaga o que quiser." },
+  { id: 81, data: "2026-12-25", tipo: "novo", titulo: "Painel completo no computador", texto: "No computador a Mayvis abre como painel: menu fixo à esquerda, sua loja no meio e a conversa com a May ao lado. No celular ela continua igual ao app. Para trocar, vá em Aparência › Formato da tela (Automático, App ou Painel). A escolha vale só neste aparelho." },
 ];
 
 export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };

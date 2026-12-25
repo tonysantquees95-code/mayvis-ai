@@ -25,11 +25,17 @@ import { lojaJaConfigurada } from "./empresa/logica";
 import { useCatalogo } from "./empresa/CatalogoProvider";
 import { usePreferencias } from "./ajustes/Preferencias";
 import { CHAVE_PAINEL, chaveDoDia, deveMostrar, montarPainel } from "./ajustes/painelDoDia";
+import { useFormato } from "./formato/useFormato";
+import { PerguntaDeFormato } from "./formato/EscolhaDeFormato";
+import { IconeChat } from "./components/Icones";
 
 const TITULOS: Record<Tela, string> = { chat: "Chat", empresa: "Minha loja", caixa: "Caixa", tema: "Aparência", ajustes: "Ajustes" };
 
 /**
- * Uma interface só, igual ao app Android: o chat é a tela principal e o resto abre pelo menu em gaveta (sem barra fixa).
+ * Dois formatos (formato/formato.ts):
+ * - app: igual ao app Android, o chat é a tela principal e o resto abre pelo menu em gaveta;
+ * - painel (computador): barra fixa à esquerda, a tela escolhida no meio e a conversa com a Mayvis ao lado.
+ * Os dois usam as mesmas telas; trocar de formato não perde a conversa (ela fica no ConversasProvider).
  */
 export function App() {
   const [tela, setTela] = useState<Tela>("chat");
@@ -101,6 +107,9 @@ export function App() {
     return () => clearTimeout(t);
   }, [conta, apresentar, novidades.length]);
   const inicioToque = useRef<{ x: number; y: number } | null>(null);
+  const { formato, perguntar } = useFormato();
+  // painel: a conversa ao lado começa aberta só onde cabe com folga (1280 px ou mais)
+  const [conversaAoLado, setConversaAoLado] = useState(() => window.innerWidth >= 1280);
 
   // Trocou, abriu ou criou conversa (inclui reabrir o app): volta para o chat e recolhe a gaveta.
   useEffect(() => {
@@ -128,10 +137,60 @@ export function App() {
   if (estado.tipo === "teste_acabou") return <TelaBloqueio />;
   if (estado.tipo === "validar_online") return <TelaValidando />;
 
+  const extras = (
+    <>
+        {criandoLoja && <CriarLoja aoConcluir={() => { setCriandoLoja(false); setLojaPulada(true); }} aoIr={(secao) => { setAlvoEmpresa(secao); setTela("empresa"); }} />}
+        <Sincronizador />
+        <AvisoDeConflito />
+        <InstalarIOS />
+        {novidades.length > 0 && <Novidades itens={novidades} aoFechar={() => setNovidades([])} />}
+        {pesquisa && conta && <PesquisaDeAssinatura fase={faseDaLicenca(conta.licenca)} dias={diasUsados(conta.licenca)} plataforma={["windows", "web", "ios", "mac", "android"].includes(String(meuAparelho().plataforma)) ? String(meuAparelho().plataforma) : "web"} versao={ponteDesktop()?.versao ?? ""} aoFechar={() => setPesquisa(false)} />}
+        {perguntar && !criandoLoja && novidades.length === 0 && !pesquisa && <PerguntaDeFormato />}
+    </>
+  );
+  const ir = (t: Tela) => { setAlvoAjuste(undefined); setAlvoEmpresa(undefined); setTela(t); setMenuAberto(false); };
+
+  if (formato === "painel") {
+    const comConversa = tela !== "chat" && tela !== "caixa";
+    return (
+      <div className="casca flex h-dvh gap-2 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+        <SidebarDrawer fixa aba={tela} aberto={false} aoFechar={() => setMenuAberto(false)} aoNavegar={() => setTela("chat")} aoIr={ir} />
+        <main className={`my-2 ${comConversa && conversaAoLado ? "" : "mr-2"} flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-borda bg-painel/40`}>
+          {comConversa && (
+            <div className="flex shrink-0 items-center gap-2 border-b border-borda bg-painel px-4 py-2">
+              <span className="min-w-0 flex-1 truncate font-semibold">{TITULOS[tela]}</span>
+              <button type="button" onClick={() => setConversaAoLado((v) => !v)} aria-pressed={conversaAoLado}
+                className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm ${conversaAoLado ? "border-venus bg-venus/15 font-semibold text-venus" : "border-borda text-suave hover:text-texto"}`}>
+                <IconeChat width={17} height={17} />{conversaAoLado ? "Esconder a conversa" : "Conversar com a Mayvis"}
+              </button>
+            </div>
+          )}
+          {tela === "caixa" ? (
+            <TelaCaixa aoSair={() => setTela("chat")} aoGerenciarLojas={() => { setAlvoEmpresa("lojas"); setTela("empresa"); }} />
+          ) : tela === "empresa" ? (
+            <TelaEmpresa alvo={alvoEmpresa} />
+          ) : tela === "tema" ? (
+            <ThemingPanel />
+          ) : tela === "ajustes" ? (
+            <Ajustes aoAbrirTema={() => setTela("tema")} alvo={alvoAjuste} />
+          ) : (
+            <div className="flex min-h-0 min-w-0 flex-1"><ChatPanel /></div>
+          )}
+        </main>
+        {comConversa && conversaAoLado && (
+          <aside aria-label="Conversa com a Mayvis ao lado" className="my-2 mr-2 flex w-[340px] flex-none flex-col overflow-hidden rounded-3xl border border-borda bg-painel/40 xl:w-[380px]">
+            <ChatPanel />
+          </aside>
+        )}
+        {extras}
+      </div>
+    );
+  }
+
   return (
     <div onTouchStart={aoTocar} onTouchEnd={aoSoltar} className="casca flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
       <SidebarDrawer aberto={menuAberto} aoFechar={() => setMenuAberto(false)} aoNavegar={() => { setTela("chat"); setMenuAberto(false); }}
-        aoIr={(t) => { setAlvoAjuste(undefined); setAlvoEmpresa(undefined); setTela(t); setMenuAberto(false); }} />
+        aoIr={ir} />
       {tela === "caixa" && <TelaCaixa aoSair={() => setTela("chat")} aoGerenciarLojas={() => { setAlvoEmpresa("lojas"); setTela("empresa"); }} />}
       <main className={`${tela === "caixa" ? "hidden" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         {tela !== "chat" && (
@@ -152,12 +211,7 @@ export function App() {
           </div>
         )}
       </main>
-      {criandoLoja && <CriarLoja aoConcluir={() => { setCriandoLoja(false); setLojaPulada(true); }} aoIr={(secao) => { setAlvoEmpresa(secao); setTela("empresa"); }} />}
-      <Sincronizador />
-      <AvisoDeConflito />
-      <InstalarIOS />
-      {novidades.length > 0 && <Novidades itens={novidades} aoFechar={() => setNovidades([])} />}
-      {pesquisa && conta && <PesquisaDeAssinatura fase={faseDaLicenca(conta.licenca)} dias={diasUsados(conta.licenca)} plataforma={["windows", "web", "ios", "mac", "android"].includes(String(meuAparelho().plataforma)) ? String(meuAparelho().plataforma) : "web"} versao={ponteDesktop()?.versao ?? ""} aoFechar={() => setPesquisa(false)} />}
+      {extras}
     </div>
   );
 }

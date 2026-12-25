@@ -5,6 +5,7 @@ import { HolographicOrb } from "./HolographicOrb";
 import { ORBES, PACOTES_ICONES, PRESETS_CORES } from "./presets";
 import { useTema } from "./ThemingProvider";
 import type { RGB } from "./tipos";
+import { EscolhaDeFormato } from "../formato/EscolhaDeFormato";
 
 const titulo = "text-xs font-semibold uppercase tracking-widest text-suave";
 const cartao = (ativo: boolean) =>
@@ -78,6 +79,8 @@ export function ThemingPanel() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-7">
+          <EscolhaDeFormato titulo={titulo} />
+
           <div className="flex flex-col gap-3">
             <h3 className={titulo}>Movimento do orbe</h3>
             <div role="radiogroup" aria-label="Movimento do orbe" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">

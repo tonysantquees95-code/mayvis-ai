@@ -28,7 +28,8 @@ function useVisivelPorUmTempo(texto: string, minimo = 1500) {
   return mostrado;
 }
 
-export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
+/** Sem aoAbrirMenu (formato painel), o botão do menu some: a barra já fica fixa ao lado. */
+export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu?: () => void }) {
   const { mensagens, enviando, enviar } = useChat();
   const { ativa, novaConversa } = useConversas();
   const catalogo = useCatalogo();
@@ -58,9 +59,9 @@ export function ChatPanel({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
       {/* como nos apps de IA: o orbe virou um ícone redondo pequeno no topo, no centro; tocar nele = falar */}
       <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-borda px-2 py-2.5">
         <div className="flex min-w-0 items-center gap-1">
-          <button type="button" onClick={aoAbrirMenu} aria-label="Abrir menu e histórico" className="grid size-11 shrink-0 place-items-center rounded-full text-suave hover:text-texto">
+          {aoAbrirMenu && <button type="button" onClick={aoAbrirMenu} aria-label="Abrir menu e histórico" className="grid size-11 shrink-0 place-items-center rounded-full text-suave hover:text-texto">
             <IconeMenu />
-          </button>
+          </button>}
           <h2 className="truncate text-base font-semibold">{mensagens.length === 0 ? "Nova conversa" : ativa.titulo}</h2>
         </div>
         <button

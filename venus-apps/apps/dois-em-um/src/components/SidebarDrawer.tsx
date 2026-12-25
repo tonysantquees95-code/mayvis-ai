@@ -6,7 +6,7 @@ import { useId } from "../id/IdProvider";
 import { Foto } from "../id/Avatar";
 import { textoDaAssinatura } from "../id/perfil";
 import { HolographicOrb } from "../theming";
-import { BarraSuite } from "./BarraSuite";
+import { BarraSuite, useRecolhida } from "./BarraSuite";
 import type { Tela } from "../tipos";
 
 interface Props {
@@ -16,10 +16,15 @@ interface Props {
   aoNavegar: () => void;
   /** Abre uma tela do app (Caixa, Minha loja, Aparência, Ajustes) e fecha a gaveta. */
   aoIr: (t: Tela) => void;
+  /** Formato painel (computador): a barra fica sempre aberta ao lado, sem fundo escuro e sem botão de fechar. */
+  fixa?: boolean;
+  /** Tela aberta agora (marca o item na barra fixa). */
+  aba?: Tela;
 }
 
 /** Menu lateral em gaveta: botão "Nova conversa" em destaque + histórico salvo. */
-export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr }: Props) {
+export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr, fixa = false, aba = "chat" }: Props) {
+  const [recolhida, alternarRecolhida] = useRecolhida();
   const { sessao, conta } = useId();
   const irPara = (tela: "empresa" | "ajustes", alvo: string) => { window.dispatchEvent(new CustomEvent("venus:abrir", { detail: { tela, alvo } })); aoFechar(); };
   const { ativa, historico, novaConversa, abrir, excluir, apagarHistorico } = useConversas();
@@ -30,6 +35,7 @@ export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr }: Props) {
 
   // Esc fecha; foco entra na gaveta ao abrir e volta ao botão de origem ao fechar; fundo não rola.
   useEffect(() => {
+    if (fixa) return;
     if (!aberto) {
       setConfirmar(null);
       return;
@@ -45,7 +51,7 @@ export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr }: Props) {
       document.body.style.overflow = rolagem;
       origem?.focus?.();
     };
-  }, [aberto, aoFechar]);
+  }, [aberto, aoFechar, fixa]);
 
   const iniciar = () => {
     novaConversa();
@@ -64,27 +70,11 @@ export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr }: Props) {
     toqueX.current = null;
   };
 
-  return (
-    <>
-      <div
-        onClick={aoFechar}
-        aria-hidden
-        className={`fixed inset-0 z-30 bg-black/45 transition-opacity duration-300 ${aberto ? "opacity-100" : "pointer-events-none opacity-0"}`}
-      />
-      <aside
-        ref={gaveta}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu e histórico de conversas"
-        aria-hidden={!aberto}
-        onTouchStart={aoTocar}
-        onTouchEnd={aoSoltar}
-        className={`fixed inset-y-0 left-0 z-40 transition-[transform,visibility] duration-300 ease-out ${aberto ? "visible translate-x-0" : "invisible -translate-x-full"}`}
-      >
-        {/* menu padrão da suíte (modelo: Painel Dev); o histórico de conversas fica dentro dele */}
+  const barra = (
         <BarraSuite
-          nome="Mayvis AI" sub="Vetorial Tech" logo={aberto ? <HolographicOrb tamanho={44} /> : null}
-          aba="chat" ir={(id) => (id === "chat" ? aoNavegar() : id === "meusite" ? irPara("empresa", "meusite") : aoIr(id as Tela))} aoFechar={aoFechar} className="barra-gaveta"
+          nome="Mayvis AI" sub="Vetorial Tech" logo={fixa ? <HolographicOrb tamanho={recolhida ? 36 : 44} /> : aberto ? <HolographicOrb tamanho={44} /> : null}
+          aba={fixa ? aba : "chat"} ir={(id) => (id === "chat" ? aoNavegar() : id === "meusite" ? irPara("empresa", "meusite") : aoIr(id as Tela))} aoFechar={fixa ? undefined : aoFechar} className={fixa ? "barra-fixa" : "barra-gaveta"}
+          recolhida={fixa && recolhida} aoRecolher={fixa ? alternarRecolhida : undefined}
           itens={[
             { id: "chat", rotulo: "Conversa", icone: <IconeChat width={19} height={19} /> },
             { id: "empresa", rotulo: "Minha loja", icone: <IconeEmpresa className="size-5" /> },
@@ -173,6 +163,29 @@ export function SidebarDrawer({ aberto, aoFechar, aoNavegar, aoIr }: Props) {
           )}
           </section>
         </BarraSuite>
+  );
+
+  if (fixa) return <aside aria-label="Menu e histórico de conversas" className="flex shrink-0">{barra}</aside>;
+
+  return (
+    <>
+      <div
+        onClick={aoFechar}
+        aria-hidden
+        className={`fixed inset-0 z-30 bg-black/45 transition-opacity duration-300 ${aberto ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+      <aside
+        ref={gaveta}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu e histórico de conversas"
+        aria-hidden={!aberto}
+        onTouchStart={aoTocar}
+        onTouchEnd={aoSoltar}
+        className={`fixed inset-y-0 left-0 z-40 transition-[transform,visibility] duration-300 ease-out ${aberto ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+      >
+        {/* menu padrão da suíte (modelo: Painel Dev); o histórico de conversas fica dentro dele */}
+        {barra}
       </aside>
     </>
   );
