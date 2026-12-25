@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./vetorial-kit/tema.css";
 
 @theme {
   --color-fundo: #08080f;
@@ -75,3 +76,15 @@ html { color-scheme: dark; }
 .casca { position: relative; isolation: isolate; }
 .casca::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--color-fundo); }
 .menu-vidro { background: color-mix(in srgb, var(--color-painel) 93%, transparent); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }
+
+/* vetorial-kit: caixas comuns da suíte nas cores da Mayvis AI */
+:root {
+  --vk-fundo: var(--color-fundo);
+  --vk-painel: var(--color-painel);
+  --vk-texto: var(--color-texto);
+  --vk-suave: var(--color-suave);
+  --vk-borda: var(--color-borda);
+  --vk-destaque: var(--color-venus);
+  --vk-sobre-destaque: var(--color-sobre-venus);
+  --vk-melhoria: var(--color-robo);
+}
