@@ -1,5 +1,10 @@
 # Mayvis AI
 
+[![GitHub stars](https://img.shields.io/github/stars/tonysantquees95-code/mayvis-ai?style=social)](https://github.com/tonysantquees95-code/mayvis-ai/stargazers)
+
+⭐ **Curtiu? Deixe uma estrela neste repositório — ajuda muito a Vetorial Tech!**
+
+
 Assistente comercial e plataforma do lojista da Vetorial Tech, para Android, Windows e web.
 Conversa por texto ou voz, cuida da loja (catálogo, caixa, pedidos, divulgação) e faz ações no celular.
 Para chamar, diga **"Ei May"**.
