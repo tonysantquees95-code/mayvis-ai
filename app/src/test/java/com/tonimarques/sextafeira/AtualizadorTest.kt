@@ -68,6 +68,10 @@ class AtualizadorTest {
         assertTrue(!Atualizador.urlDeReleaseSegura("http://github.com/tonysantquees95-code/mayvis-ai/releases/download/v1.41/Venus.apk"))
         assertTrue(Atualizador.urlDoCanalSegura("https://objects.githubusercontent.com/x?sig=1"))
         assertTrue(!Atualizador.urlDoCanalSegura("https://evil.com/x.apk"))
+        // link assinado de verdade (o nome do arquivo vem no parâmetro do download)
+        assertTrue(Atualizador.urlDoCanalSegura("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc?sp=r&rscd=attachment%3B+filename%3DVenus.apk"))
+        assertTrue(!Atualizador.urlDoCanalSegura("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc?rscd=attachment%3B+filename%3DVirus.exe"))
+        assertTrue(!Atualizador.urlDoCanalSegura("https://outro.githubusercontent.com/x?sig=1"))
         assertTrue(!Atualizador.conferir("", "a".repeat(64)))
         assertTrue(!Atualizador.conferir("curto", "curto"))
     }
