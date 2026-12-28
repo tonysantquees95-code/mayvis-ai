@@ -25,6 +25,11 @@
 - A tela aparece sozinha depois da atualização e mostra só o que a pessoa ainda não viu (não depende do número da versão). Na primeira instalação ela não aparece: quem explica é o Guia do primeiro acesso.
 - Testes: `NovidadesTest.kt` (Android) e `teste/novidades.test.mjs` (Windows/web) conferem ids, tipos e textos.
 
+## vetorial-kit (padrão comum da suíte)
+- Android: cópia em `app/src/main/java/com/tonimarques/sextafeira/vetorialkit/` (pacote `...sextafeira.vetorialkit`); não edite lá: mude no repositório vetorial-kit e leve de novo com `node scripts/levar.mjs <pasta> --kotlin com.tonimarques.sextafeira.vetorialkit --teste app/src/test/java/com/tonimarques/sextafeira`. `VetorialKitCopiaTest.kt` falha se a cópia for editada.
+- Usam o kit: `Novidades.kt` (regras e tela com selos), `Onboarding.kt` (guia de até 5 passos), `Atualizador.kt` (endereço e SHA-256). Cores das caixas do kit: `TemaDoKit.kt`. Ícone de Ajustes: `ic_engrenagem.xml`.
+- Windows/web: cópia TypeScript em `venus-apps/apps/dois-em-um/src/vetorial-kit/`.
+
 ## Apresentação da primeira abertura
 - Android: `Onboarding.kt` (guia de permissões, cada uma explicada antes de pedir) → `TelaCadastro.kt` (termos em `Termos.kt`; mudou o texto: suba `Termos.VERSAO`).
 - Windows/web: `apresentacao/Apresentacao.tsx` + `dados.ts` (tour → permissões → termos; mudou o texto: suba `VERSAO_DOS_TERMOS`).

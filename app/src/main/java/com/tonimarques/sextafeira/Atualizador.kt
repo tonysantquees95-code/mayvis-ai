@@ -16,6 +16,8 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import com.tonimarques.sextafeira.vetorialkit.RegrasVersao
+import com.tonimarques.sextafeira.vetorialkit.VkVersao
 
 /**
  * Atualização automática: procura uma versão nova nas publicações do GitHub (as mesmas do link de download),
@@ -321,30 +323,25 @@ class Atualizador(private val contexto: Context) {
         fun sha256De(asset: JSONObject): String =
             asset.optString("digest").takeIf { it.startsWith("sha256:", ignoreCase = true) }?.substringAfter(':')?.trim()?.lowercase().orEmpty()
 
-        /** A impressão digital é obrigatória: sem SHA-256 válido publicado, nada instala. */
-        fun conferir(esperado: String, baixado: String): Boolean =
-            shaValido(esperado) && esperado.equals(baixado, ignoreCase = true)
+        /** A impressão digital é obrigatória: sem SHA-256 válido publicado, nada instala (regra do vetorial-kit). */
+        fun conferir(esperado: String, baixado: String): Boolean = VkVersao.conferirSha(esperado, baixado)
 
-        fun shaValido(sha: String): Boolean = Regex("^[0-9a-fA-F]{64}$").matches(sha.trim())
+        fun shaValido(sha: String): Boolean = VkVersao.shaValido(sha)
 
         /** Repositórios aceitos na transição do nome antigo para o novo. */
         private val REPOS_ACEITOS = setOf("mayvis-ai", "venus-core")
         private val APKS_ACEITOS = setOf("venus.apk", "mayvis.apk", "mayvisai.apk", "mayvis-ai.apk", "venusrobo.apk", "mayvisrobo.apk", "mayvis-robo.apk")
 
+        /** Regras do vetorial-kit para a publicação oficial (github.com/tonysantquees95-code/<repo>/releases/download/<tag>/<apk>). */
+        private val REGRAS_RELEASE = RegrasVersao(repos = REPOS_ACEITOS.toList(), arquivos = APKS_ACEITOS.toList())
+        /** Link assinado do canal (repositório privado): só os dois endereços do GitHub e, se o nome vier no link, um .apk. */
+        private val REGRAS_CANAL = RegrasVersao(repos = REPOS_ACEITOS.toList(), soApk = true, enderecoAssinado = true)
+
         /**
          * Só baixa APK da publicação oficial: github.com/tonysantquees95-code/<mayvis-ai|Venus-core>/releases/download/<tag>/<asset esperado>.
          * Qualquer outro repositório, dono ou arquivo é recusado, mesmo sendo https do GitHub.
          */
-        fun urlDeReleaseSegura(url: String): Boolean = try {
-            val u = URL(url)
-            val partes = u.path.split('/').filter { it.isNotBlank() }
-            u.protocol == "https" && u.host == "github.com" && partes.size == 6 &&
-                partes[0] == "tonysantquees95-code" && partes[1].lowercase() in REPOS_ACEITOS &&
-                partes[2] == "releases" && partes[3] == "download" &&
-                partes[5].lowercase() in APKS_ACEITOS
-        } catch (e: Exception) {
-            false
-        }
+        fun urlDeReleaseSegura(url: String): Boolean = VkVersao.enderecoAceito(url, REGRAS_RELEASE)
 
         /** Endereço do arquivo na API do GitHub, só do repositório oficial (caminho com token). */
         fun urlDeApiSegura(url: String): Boolean = try {
@@ -363,15 +360,7 @@ class Atualizador(private val contexto: Context) {
          * GitHub gera para o arquivo (objects/release-assets.githubusercontent.com). Nesse segundo
          * caso quem amarra o conteúdo é o SHA-256 obrigatório conferido antes de instalar.
          */
-        fun urlDoCanalSegura(url: String): Boolean {
-            if (urlDeReleaseSegura(url)) return true
-            return try {
-                val u = URL(url)
-                u.protocol == "https" && u.host in setOf("objects.githubusercontent.com", "release-assets.githubusercontent.com")
-            } catch (e: Exception) {
-                false
-            }
-        }
+        fun urlDoCanalSegura(url: String): Boolean = urlDeReleaseSegura(url) || VkVersao.enderecoAceito(url, REGRAS_CANAL)
 
         /** Para onde seguir num redirecionamento da API: só se for 301/302/307/308 e continuar em api.github.com. */
         fun destinoSeguro(urlAtual: String, codigo: Int, location: String?): String? {

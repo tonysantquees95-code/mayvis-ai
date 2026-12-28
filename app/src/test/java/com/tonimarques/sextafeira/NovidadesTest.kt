@@ -16,6 +16,11 @@ class NovidadesTest {
         }
     }
 
+    @Test fun listaNoPadraoDoVetorialKit() {
+        assertEquals(emptyList<String>(), com.tonimarques.sextafeira.vetorialkit.VkNovidades.conferirLista(Novidades.LISTA))
+        assertEquals("Telas no padrão da suíte", Novidades.LISTA.maxByOrNull { it.id }?.titulo)
+    }
+
     @Test fun mostraSoOQueAindaNaoViu() {
         val l = (1..4).map { Novidades.Item(it, "2026-11-14", "novo", "titulo $it", "texto longo $it") }
         assertEquals(listOf(4, 3), Novidades.novasDesde(2, l).map { it.id })

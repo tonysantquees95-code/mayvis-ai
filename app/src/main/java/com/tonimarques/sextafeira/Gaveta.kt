@@ -124,7 +124,7 @@ class Gaveta(private val a: MainActivity) : FrameLayout(a) {
         ),
         "Sistema" to listOf(
             Item(R.drawable.ic_galeria, "Aparência") { fechar(); a.abrirAparencia() },
-            Item(R.drawable.ic_menu_futuro, "Ajustes") { fechar(); a.abrirMenu(this) },
+            Item(R.drawable.ic_engrenagem, "Ajustes") { fechar(); a.abrirMenu(this) },
         ),
     )
 
