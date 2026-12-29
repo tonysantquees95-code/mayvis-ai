@@ -2,7 +2,13 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/tonysantquees95-code/mayvis-ai?style=social)](https://github.com/tonysantquees95-code/mayvis-ai/stargazers)
 
-⭐ **Curtiu? Deixe uma estrela neste repositório — ajuda muito a Vetorial Tech!**
+⭐ **Curtiu? Deixe uma estrela!** Sou o Toni, desenvolvedor vibecode solo da Vetorial Tech — cada estrela ajuda a divulgar meu trabalho e meus projetos. Obrigado!
+
+⭐ **Liked it? Leave a star!** I'm Toni, a solo vibecode developer behind Vetorial Tech — every star helps spread the word about my work and projects. Thank you!
+
+## English
+
+Vetorial Tech commercial assistant and shopkeeper platform for Android, Windows and web. Chat by text or voice and manage your store.
 
 
 Assistente comercial e plataforma do lojista da Vetorial Tech, para Android, Windows e web.
