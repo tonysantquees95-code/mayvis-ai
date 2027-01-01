@@ -78,5 +78,5 @@ dependencies {
     // Ed25519 (conferir a assinatura do selo de licença sem internet).
     implementation("net.i2p.crypto:eddsa:0.3.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
 }
