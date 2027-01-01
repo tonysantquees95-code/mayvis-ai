@@ -72,7 +72,7 @@ dependencies {
     // Recorte do produto na foto (trocar o fundo), feito no próprio celular.
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     // QR Code gerado no próprio celular (cartão, panfleto e QR da Central da loja não dependem mais do servidor).
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     // Leitor de QR Code do Google (Caixa: ler a etiqueta do produto). Usa a tela de leitura do Google Play Services: não precisa da permissão de câmera.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Ed25519 (conferir a assinatura do selo de licença sem internet).
