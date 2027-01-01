@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^7.4.0",
+    "@capacitor/cli": "^9.2.1",
     "@venus/build-config": "*",
     "typescript": "^5.7.0",
     "vite": "^6.0.0",
